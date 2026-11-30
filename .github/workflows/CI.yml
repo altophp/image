@@ -82,6 +82,9 @@ jobs:
           - php: '8.5'
             drivers: 'both'
             extensions: 'gd, imagick'
+          - php: '8.6'
+            drivers: 'both'
+            extensions: 'gd, imagick'
     steps:
       - uses: actions/checkout@v5
 
