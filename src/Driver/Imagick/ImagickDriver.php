@@ -272,9 +272,11 @@ final class ImagickDriver implements DriverInterface
 
         // Trust nothing about a decoder's idea of "about this size". If the rung
         // it picked is smaller than the geometry needs, the resize would clamp
-        // and produce a box the header already promised would be bigger, so the
-        // shrink is thrown away and the file is read again in full.
-        if (null !== $hint && $this->tooSmall($image, $placements)) {
+        // and produce a box the header already promised would be bigger. If it
+        // is another rung than the one asked for, the resize may round to another
+        // size than the plan promised. Either way the shrink is thrown away and
+        // the file is read again in full.
+        if (null !== $hint && ($this->tooSmall($image, $placements) || !$this->preservesGeometry($plan, $this->decodedSize($image, $plan)))) {
             // @codeCoverageIgnoreStart
             $image->clear();
             $image = $this->read($plan, null);
@@ -421,6 +423,16 @@ final class ImagickDriver implements DriverInterface
         }
 
         throw CorruptImageException::unreadableHeader($plan->source->origin() . ': ' . $error->getMessage());
+    }
+
+    /**
+     * The decoded raster as the plan sees it: stored axes, turned by the EXIF orientation.
+     */
+    private function decodedSize(\Imagick $image, Plan $plan): Size
+    {
+        $size = $this->pipeline->size($image);
+
+        return $plan->source->metadata()->isTransposed() ? $size->transposed() : $size;
     }
 
     /**

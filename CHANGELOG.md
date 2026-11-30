@@ -9,6 +9,7 @@
 - Preserve per-pixel overlay transparency when applying opacity with GD and Imagick.
 - Move internal test support out of the distributed source tree.
 - Run on 32-bit PHP builds, such as WebAssembly ones: colour constants and parsed colours stay integers. Add `Colour::BLACK` and `Colour::WHITE`.
+- Decode a shrunk JPEG at the size the plan projected with ImageMagick 7.1.2 and later, and read the file in full when a decoder picks another size.
 
 Notable user-visible changes are documented here from the first public release.
 
