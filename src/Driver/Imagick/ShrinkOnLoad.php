@@ -71,7 +71,9 @@ final class ShrinkOnLoad
             $decoded = self::at($source->size, $rung);
 
             if ($decoded->width >= $width && $decoded->height >= $height && $preservesGeometry($decoded)) {
-                return $decoded->width . 'x' . $decoded->height;
+                $floor = self::floor($source->size, $rung);
+
+                return $floor->width . 'x' . $floor->height;
             }
         }
 
@@ -79,6 +81,22 @@ final class ShrinkOnLoad
         // somewhere else, so there is nothing to gain and the option would only
         // be noise in a stack trace.
         return null;
+    }
+
+    /**
+     * The hint that asks for one rung.
+     *
+     * ImageMagick compares the hint with the exact fraction of the source, 351.875
+     * for five eighths of 563, and libjpeg then rounds the decode up to 352. A
+     * hint of 352 is above the fraction, so recent ImageMagick climbs to the next
+     * rung; the fraction rounded down reaches exactly this one.
+     */
+    private static function floor(Size $source, int $rung): Size
+    {
+        return new Size(
+            max(1, intdiv($source->width * $rung, self::RUNGS)),
+            max(1, intdiv($source->height * $rung, self::RUNGS)),
+        );
     }
 
     /**
