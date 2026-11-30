@@ -24,7 +24,7 @@ use Alto\Image\Metadata;
  */
 final readonly class Flatten implements PortableOperationInterface
 {
-    public function __construct(public int $background = 0xFFFFFFFF) {}
+    public function __construct(public int $background = Colour::WHITE) {}
 
     public function project(Metadata $input): Metadata
     {

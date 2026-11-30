@@ -526,7 +526,7 @@ final class ImagickPipeline
         // Use the same two steps as GD to keep both driver outputs aligned.
         $image->modulateImage(100, 0, 100);
         $blend = (int) round(0xFF * $operation->strength);
-        $opacity = 0xFF000000 | ($blend << 16) | ($blend << 8) | $blend;
+        $opacity = (0xFF << 24) | ($blend << 16) | ($blend << 8) | $blend;
         $image->tintImage($this->pixel($operation->colour), $this->pixel($opacity));
 
         return $image;

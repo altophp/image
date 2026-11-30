@@ -29,7 +29,7 @@ final readonly class Tint implements PortableOperationInterface
      * @param float $strength how far towards the tint to move, 0.0 through 1.0
      */
     public function __construct(
-        public int $colour = 0xFF000000,
+        public int $colour = Colour::BLACK,
         public float $strength = 1.0,
     ) {
         if ($strength < 0.0 || $strength > 1.0) {

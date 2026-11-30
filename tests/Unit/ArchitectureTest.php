@@ -141,6 +141,41 @@ final class ArchitectureTest extends TestCase
     }
 
     /**
+     * PHP integers are 32-bit in some builds, such as WebAssembly ones, where a
+     * larger literal is a float and fails an int parameter or constant.
+     */
+    public function testEveryIntegerLiteralFitsThirtyTwoBits(): void
+    {
+        $offences = [];
+
+        foreach (self::files('src') as $path) {
+            foreach (token_get_all((string) file_get_contents($path)) as $token) {
+                if (!\is_array($token) || \T_LNUMBER !== $token[0]) {
+                    continue;
+                }
+
+                $digits = strtolower(str_replace('_', '', $token[1]));
+                $value = match (true) {
+                    str_starts_with($digits, '0x') => hexdec(substr($digits, 2)),
+                    str_starts_with($digits, '0b') => bindec(substr($digits, 2)),
+                    str_starts_with($digits, '0o') => octdec(substr($digits, 2)),
+                    str_starts_with($digits, '0') && '0' !== $digits => octdec($digits),
+                    default => (float) $digits,
+                };
+
+                if ($value > 0x7FFFFFFF) {
+                    $offences[] = \sprintf('%s:%d %s', self::relative($path), $token[2], $token[1]);
+                }
+            }
+        }
+
+        self::assertSame([], $offences, \sprintf(
+            "Write a larger value as a shift, as Colour does with 0xFF << 24.\n  %s",
+            implode("\n  ", $offences),
+        ));
+    }
+
+    /**
      * The surface is tiered, and the tiers have different promises.
      *
      * Every source type belongs to a named promise or marks itself internal.
