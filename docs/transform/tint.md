@@ -20,7 +20,7 @@ Image::open('source-landscape.png')
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `colour` | required | Target hue |
+| `color` | required | Target hue |
 | `strength` | `1.0` | Tint strength from 0.0 to 1.0 |
 
 ## Edge cases
@@ -31,4 +31,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick is exact. GD approximates tint with grayscale and colourization filters.
+Imagick is exact. GD approximates tint with grayscale and colorization filters.

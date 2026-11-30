@@ -19,7 +19,7 @@ use Alto\Image\Internal\Fingerprint;
 use Alto\Image\Metadata;
 
 /**
- * Converts an image to a named ICC colour profile.
+ * Converts an image to a named ICC color profile.
  *
  * @author Simon André <smn.andre@gmail.com>
  */
@@ -38,11 +38,11 @@ final readonly class IccConvert implements PortableOperationInterface
     public function project(Metadata $input): Metadata
     {
         return $input->with(
-            colourSpace: match (strtolower($this->profile)) {
+            colorSpace: match (strtolower($this->profile)) {
                 'srgb' => Metadata::SRGB,
                 'gray', 'grey' => Metadata::GRAY,
                 'cmyk' => Metadata::CMYK,
-                default => $input->colourSpace,
+                default => $input->colorSpace,
             },
             icc: $this->profile,
         );

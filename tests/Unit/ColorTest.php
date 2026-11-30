@@ -13,14 +13,14 @@ declare(strict_types=1);
 
 namespace Alto\Image\Tests\Unit;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Colour::class)]
-final class ColourTest extends TestCase
+#[CoversClass(Color::class)]
+final class ColorTest extends TestCase
 {
     /**
      * @return iterable<string, array{string, int}>
@@ -44,7 +44,7 @@ final class ColourTest extends TestCase
     #[DataProvider('spellings')]
     public function testItReadsEveryFormPeopleWrite(string $spelling, int $packed): void
     {
-        self::assertSame($packed, Colour::parse($spelling));
+        self::assertSame($packed, Color::parse($spelling));
     }
 
     /**
@@ -54,16 +54,16 @@ final class ColourTest extends TestCase
     public function testTheCanonicalFormRoundTrips(): void
     {
         foreach (['e63946', 'ffffff', '000000', 'e6394680', '00000000'] as $hex) {
-            self::assertSame($hex, Colour::format(Colour::parse($hex)));
+            self::assertSame($hex, Color::format(Color::parse($hex)));
         }
     }
 
-    public function testAnUnreadableColourSaysWhatItWouldHaveAccepted(): void
+    public function testAnUnreadableColorSaysWhatItWouldHaveAccepted(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Try #rgb, #rrggbb, #rrggbbaa, rgb(r, g, b)');
 
-        Colour::parse('cerulean');
+        Color::parse('cerulean');
     }
 
     /**
@@ -76,16 +76,16 @@ final class ColourTest extends TestCase
         yield 'seven hex digits' => ['#1234567'];
         yield 'too few function channels' => ['rgb(1, 2)'];
         yield 'too many function channels' => ['rgba(1, 2, 3, 0.5, 9)'];
-        yield 'nonnumeric colour channel' => ['rgb(red, 2, 3)'];
+        yield 'nonnumeric color channel' => ['rgb(red, 2, 3)'];
         yield 'nonnumeric alpha channel' => ['rgba(1, 2, 3, opaque)'];
     }
 
     #[DataProvider('malformedSpellings')]
-    public function testMalformedColourSyntaxIsRejected(string $spelling): void
+    public function testMalformedColorSyntaxIsRejected(string $spelling): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        Colour::parse($spelling);
+        Color::parse($spelling);
     }
 
     /**
@@ -94,13 +94,13 @@ final class ColourTest extends TestCase
      */
     public function testTheChannelsComeBackOutInTheRightOrder(): void
     {
-        $packed = Colour::parse('#e6394680');
+        $packed = Color::parse('#e6394680');
 
-        self::assertSame(0x80, Colour::alpha($packed));
-        self::assertSame(0xE6, Colour::red($packed));
-        self::assertSame(0x39, Colour::green($packed));
-        self::assertSame(0x46, Colour::blue($packed));
-        self::assertFalse(Colour::isOpaque($packed));
-        self::assertTrue(Colour::isOpaque(Colour::parse('#e63946')));
+        self::assertSame(0x80, Color::alpha($packed));
+        self::assertSame(0xE6, Color::red($packed));
+        self::assertSame(0x39, Color::green($packed));
+        self::assertSame(0x46, Color::blue($packed));
+        self::assertFalse(Color::isOpaque($packed));
+        self::assertTrue(Color::isOpaque(Color::parse('#e63946')));
     }
 }

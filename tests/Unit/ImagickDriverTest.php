@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Tests\Unit;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Driver\Encoding;
 use Alto\Image\Driver\Imagick\ImagickDriver;
 use Alto\Image\Driver\Imagick\ImagickPipeline;
@@ -80,16 +80,16 @@ final class ImagickDriverTest extends TestCase
         $pipeline = new ImagickPipeline();
         $image = $this->image(4, 3);
 
-        self::assertSame($image, $pipeline->place($image, null, Colour::TRANSPARENT, null));
-        self::assertSame($image, $pipeline->conform($image, new Size(4, 3), Colour::TRANSPARENT));
-        self::assertSame('6x2', (string) $pipeline->size($pipeline->conform(clone $image, new Size(6, 2), Colour::TRANSPARENT)));
+        self::assertSame($image, $pipeline->place($image, null, Color::TRANSPARENT, null));
+        self::assertSame($image, $pipeline->conform($image, new Size(4, 3), Color::TRANSPARENT));
+        self::assertSame('6x2', (string) $pipeline->size($pipeline->conform(clone $image, new Size(6, 2), Color::TRANSPARENT)));
 
         [$unchanged, $notes] = $pipeline->run(clone $image, [new Rotate(0), new Adjust()]);
         self::assertSame('4x3', (string) $pipeline->size($unchanged));
         self::assertSame([], $notes);
 
         $placement = new Placement(4, 3, 4, 3);
-        self::assertSame('4x3', (string) $pipeline->size($pipeline->place(clone $image, $placement, Colour::TRANSPARENT, null)));
+        self::assertSame('4x3', (string) $pipeline->size($pipeline->place(clone $image, $placement, Color::TRANSPARENT, null)));
     }
 
     public function testOverlayCompositesAndNamesReadFailures(): void
@@ -151,11 +151,11 @@ final class ImagickDriverTest extends TestCase
 
         $profiled = $this->image(2, 2);
         $profiled->setImageProfile('icc', $profile);
-        $policy->invoke($driver, $profiled, MetadataPolicy::ColourProfile);
+        $policy->invoke($driver, $profiled, MetadataPolicy::ColorProfile);
         self::assertSame($profile, $profiled->getImageProfile('icc'));
 
         $withoutProfile = $this->image(2, 2);
-        $policy->invoke($driver, $withoutProfile, MetadataPolicy::ColourProfile);
+        $policy->invoke($driver, $withoutProfile, MetadataPolicy::ColorProfile);
         self::assertSame([], $withoutProfile->getImageProfiles('icc', true));
 
     }
@@ -215,8 +215,8 @@ final class ImagickDriverTest extends TestCase
 
         $animation = new \Imagick();
 
-        foreach (['red', 'blue'] as $colour) {
-            $frame = $this->image(4, 3, $colour);
+        foreach (['red', 'blue'] as $color) {
+            $frame = $this->image(4, 3, $color);
             $frame->setImageFormat('gif');
             $animation->addImage($frame);
         }
@@ -272,10 +272,10 @@ final class ImagickDriverTest extends TestCase
         }
     }
 
-    private function image(int $width, int $height, string $colour = 'white'): \Imagick
+    private function image(int $width, int $height, string $color = 'white'): \Imagick
     {
         $image = new \Imagick();
-        $image->newImage($width, $height, new \ImagickPixel($colour));
+        $image->newImage($width, $height, new \ImagickPixel($color));
         $image->setImageFormat('png');
 
         return $image;

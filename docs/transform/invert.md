@@ -1,6 +1,6 @@
 # Invert
 
-`invert()` reverses every colour channel and keeps alpha unchanged.
+`invert()` reverses every color channel and keeps alpha unchanged.
 
 ## Example
 

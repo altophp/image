@@ -91,13 +91,13 @@ final class Corpus
             'photograph png' => $this->path('photo.png'),
             'checkerboard' => $this->path('checkerboard.png'),
             'hard edge' => $this->path('edge.png'),
-            'flat colour' => $this->path('flat.png'),
+            'flat color' => $this->path('flat.png'),
             'alpha' => $this->path('alpha.png'),
             'bordered' => $this->path('bordered.png'),
             'portrait' => $this->path('portrait.jpg'),
             'unaligned jpeg' => $this->path('unaligned.jpg'),
             'one pixel' => $this->path('one-pixel.png'),
-            'png 16-bit truecolour' => $this->path('deep.png'),
+            'png 16-bit truecolor' => $this->path('deep.png'),
             'png 16-bit grey' => $this->path('deep-grey.png'),
             'png palette' => $this->path('palette.png'),
             'png palette with transparency' => $this->path('palette-trns.png'),
@@ -246,7 +246,7 @@ final class Corpus
      */
     private function writeAwkwardPngs(): void
     {
-        file_put_contents($this->directory . '/deep.png', PngWriter::truecolour16(192, 192));
+        file_put_contents($this->directory . '/deep.png', PngWriter::truecolor16(192, 192));
         file_put_contents($this->directory . '/deep-grey.png', PngWriter::grey16(192, 192));
         file_put_contents($this->directory . '/palette.png', PngWriter::palette(192, 192, false));
         file_put_contents($this->directory . '/palette-trns.png', PngWriter::palette(192, 192, true));
@@ -305,14 +305,14 @@ final class Corpus
     }
 
     /**
-     * @param \Closure(\Imagick): bool $setColourSpace
+     * @param \Closure(\Imagick): bool $setColorSpace
      */
-    private function writeJpegVariant(\Imagick $source, string $name, \Closure $setColourSpace, bool $progressive = false): void
+    private function writeJpegVariant(\Imagick $source, string $name, \Closure $setColorSpace, bool $progressive = false): void
     {
         $image = clone $source;
 
         try {
-            $setColourSpace($image);
+            $setColorSpace($image);
             $image->setImageFormat('jpeg');
             $image->setImageCompression(\Imagick::COMPRESSION_JPEG);
             $image->setImageCompressionQuality(92);
@@ -434,7 +434,7 @@ final class Corpus
         // point is only that a probe reports more than one frame.
         $frames = [];
 
-        foreach ([0, 1] as $colour) {
+        foreach ([0, 1] as $color) {
             $frame = imagecreate(32, 32);
             $red = imagecolorallocate($frame, 230, 57, 70);
             $blue = imagecolorallocate($frame, 29, 53, 87);
@@ -446,7 +446,7 @@ final class Corpus
             // @codeCoverageIgnoreEnd
 
             $palette = [$red, $blue];
-            imagefill($frame, 0, 0, $palette[$colour]);
+            imagefill($frame, 0, 0, $palette[$color]);
             ob_start();
             imagegif($frame);
             $frames[] = (string) ob_get_clean();
@@ -494,7 +494,7 @@ final class Corpus
             throw StoreException::notWritable($directory, 'create the bombs directory');
         }
 
-        // 60000x60000 is 3.6 billion pixels, which is 14 GB of truecolour. The
+        // 60000x60000 is 3.6 billion pixels, which is 14 GB of truecolor. The
         // header is 67 bytes. Limits::maxPixels has to catch this from the header,
         // because on a PHP linked against an external libgd nothing else will.
         file_put_contents($directory . '/dimensions.png', $this->png(60000, 60000));

@@ -24,7 +24,7 @@ Image::open('source-landscape.png')
 | `ratio` | `null` | Target ratio when the box is unresolved |
 | `gravity` | `Anchor::Center` | Image placement |
 | `scaling` | `Scaling::Down` | Allowed scale direction |
-| `background` | transparent | Padding colour |
+| `background` | transparent | Padding color |
 
 ## Edge cases
 

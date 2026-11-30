@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Operation;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
@@ -51,7 +51,7 @@ final readonly class Extend implements PortableOperationInterface, Solvable
     {
         return $input->with(
             size: $this->solve($input->size)->output(),
-            hasAlpha: $input->hasAlpha || (!Colour::isOpaque($this->background) && $this->hasPadding()),
+            hasAlpha: $input->hasAlpha || (!Color::isOpaque($this->background) && $this->hasPadding()),
         );
     }
 
@@ -85,8 +85,8 @@ final readonly class Extend implements PortableOperationInterface, Solvable
             }
         }
 
-        if (Colour::TRANSPARENT !== $this->background) {
-            $parts[] = 'bg:' . Colour::format($this->background);
+        if (Color::TRANSPARENT !== $this->background) {
+            $parts[] = 'bg:' . Color::format($this->background);
         }
 
         return implode(',', $parts);
@@ -103,7 +103,7 @@ final readonly class Extend implements PortableOperationInterface, Solvable
             (int) ($arguments['r'] ?? $all),
             (int) ($arguments['b'] ?? $all),
             (int) ($arguments['l'] ?? $all),
-            Colour::parse($arguments['bg'] ?? 'transparent'),
+            Color::parse($arguments['bg'] ?? 'transparent'),
         );
     }
 }

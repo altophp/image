@@ -314,7 +314,7 @@ final readonly class Plan
 
         if (str_contains($said, 'cannot apply')) {
             return str_contains($said, 'IccConvert')
-                ? 'GD has no concept of a colour profile; install ext-imagick built against lcms, or drop the icc step'
+                ? 'GD has no concept of a color profile; install ext-imagick built against lcms, or drop the icc step'
                 : 'no installed driver implements that operation; install ext-imagick or remove the unsupported step';
         }
 

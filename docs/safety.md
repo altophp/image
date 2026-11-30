@@ -1,26 +1,26 @@
 # Image safety
 
 ALTO Image applies source limits before decoding. It strips EXIF, IPTC and XMP
-by default while keeping the ICC colour profile, so untrusted uploads do not
-publish private metadata or lose their intended colours.
+by default while keeping the ICC color profile, so untrusted uploads do not
+publish private metadata or lose their intended colors.
 
 ## Metadata policies
 
 | Policy | ICC profile | EXIF, IPTC, and XMP |
 | --- | --- | --- |
 | `MetadataPolicy::Strip` | remove | remove |
-| `MetadataPolicy::ColourProfile` (default) | keep | remove |
+| `MetadataPolicy::ColorProfile` (default) | keep | remove |
 | `MetadataPolicy::Keep` | keep | keep what the driver supports |
 
-The default removes EXIF and GPS data but retains the colour profile. Use
+The default removes EXIF and GPS data but retains the color profile. Use
 `Strip` when the profile must be removed too.
 
 ```php
 use Alto\Image\Image;
 
-$colourManaged = Image::open('upload.jpg')->webp();
-$stripped = $colourManaged->withMetadata(\Alto\Image\MetadataPolicy::Strip);
-$archival = $colourManaged->keepMetadata();
+$colorManaged = Image::open('upload.jpg')->webp();
+$stripped = $colorManaged->withMetadata(\Alto\Image\MetadataPolicy::Strip);
+$archival = $colorManaged->keepMetadata();
 ```
 
 Use `withMetadata()` for an explicit policy. GD cannot preserve source metadata
@@ -29,7 +29,7 @@ plan reports negotiated approximations in `Plan::$degradations`. GD refuses
 re-encoding an embedded ICC profile when the policy requires preservation;
 choose Imagick or explicitly strip the profile.
 
-`keepColourProfile()` preserves a profile. `convertColourProfile()` transforms
+`keepColorProfile()` preserves a profile. `convertColorProfile()` transforms
 pixels to a named profile; it is a separate operation and requires LCMS support
 in Imagick.
 

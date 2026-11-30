@@ -27,7 +27,7 @@ Image::open('source-landscape.png')
 
 ## Edge cases
 
-- Saturation -100 removes colour.
+- Saturation -100 removes color.
 - Extreme values can clip shadows or highlights.
 - Dimensions and alpha do not change.
 

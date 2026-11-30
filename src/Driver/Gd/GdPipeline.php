@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Driver\Gd;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\DriverException;
 use Alto\Image\Focus;
 use Alto\Image\Format;
@@ -99,7 +99,7 @@ final class GdPipeline
 
             [$image, $note] = match (true) {
                 $operation instanceof Resize => [$this->place($image, $placement, $operation->background, $this->focus($operation)), null],
-                $operation instanceof Crop => [$this->place($image, $placement, Colour::TRANSPARENT, $this->focus($operation)), null],
+                $operation instanceof Crop => [$this->place($image, $placement, Color::TRANSPARENT, $this->focus($operation)), null],
                 $operation instanceof Extend => [$this->place($image, $placement, $operation->background, null), null],
                 $operation instanceof Trim => [$this->trim($image, $operation), null],
                 $operation instanceof Rotate => [$this->rotate($image, $operation), null],
@@ -335,9 +335,9 @@ final class GdPipeline
 
     private function luma(\GdImage $image, int $x, int $y): float
     {
-        $colour = imagecolorat($image, $x, $y);
+        $color = imagecolorat($image, $x, $y);
 
-        return 0.2126 * (($colour >> 16) & 0xFF) + 0.7152 * (($colour >> 8) & 0xFF) + 0.0722 * ($colour & 0xFF);
+        return 0.2126 * (($color >> 16) & 0xFF) + 0.7152 * (($color >> 8) & 0xFF) + 0.0722 * ($color & 0xFF);
     }
 
     /**
@@ -437,10 +437,10 @@ final class GdPipeline
 
     private function near(int $left, int $right, int $threshold): bool
     {
-        return abs(Colour::red($left) - Colour::red($right)) <= $threshold
-            && abs(Colour::green($left) - Colour::green($right)) <= $threshold
-            && abs(Colour::blue($left) - Colour::blue($right)) <= $threshold
-            && abs(Colour::alpha($left) - Colour::alpha($right)) <= $threshold;
+        return abs(Color::red($left) - Color::red($right)) <= $threshold
+            && abs(Color::green($left) - Color::green($right)) <= $threshold
+            && abs(Color::blue($left) - Color::blue($right)) <= $threshold
+            && abs(Color::alpha($left) - Color::alpha($right)) <= $threshold;
     }
 
     /**
@@ -663,11 +663,11 @@ final class GdPipeline
 
         for ($y = 0; $y < $height; ++$y) {
             for ($x = 0; $x < $width; ++$x) {
-                $colour = imagecolorat($image, $x, $y);
-                $alpha = ($colour >> 24) & 0x7F;
-                $red = ($colour >> 16) & 0xFF;
-                $green = ($colour >> 8) & 0xFF;
-                $blue = $colour & 0xFF;
+                $color = imagecolorat($image, $x, $y);
+                $alpha = ($color >> 24) & 0x7F;
+                $red = ($color >> 16) & 0xFF;
+                $green = ($color >> 8) & 0xFF;
+                $blue = $color & 0xFF;
                 $luma = 0.2126 * $red + 0.7152 * $green + 0.0722 * $blue;
 
                 imagesetpixel($image, $x, $y, ($alpha << 24)
@@ -687,9 +687,9 @@ final class GdPipeline
         imagefilter(
             $image,
             \IMG_FILTER_COLORIZE,
-            (int) round((Colour::red($operation->colour) - 128) * $operation->strength),
-            (int) round((Colour::green($operation->colour) - 128) * $operation->strength),
-            (int) round((Colour::blue($operation->colour) - 128) * $operation->strength),
+            (int) round((Color::red($operation->color) - 128) * $operation->strength),
+            (int) round((Color::green($operation->color) - 128) * $operation->strength),
+            (int) round((Color::blue($operation->color) - 128) * $operation->strength),
         );
 
         return [$image, 'gd approximated the tint by desaturating and colorizing'];
@@ -723,7 +723,7 @@ final class GdPipeline
     }
 
     /**
-     * A transparent-capable canvas filled with one colour.
+     * A transparent-capable canvas filled with one color.
      */
     public function canvas(int $width, int $height, int $background): \GdImage
     {
@@ -743,10 +743,10 @@ final class GdPipeline
     {
         $allocated = imagecolorallocatealpha(
             $image,
-            Colour::red($packed),
-            Colour::green($packed),
-            Colour::blue($packed),
-            max(0, min(127, 127 - (int) round(Colour::alpha($packed) * 127 / 255))),
+            Color::red($packed),
+            Color::green($packed),
+            Color::blue($packed),
+            max(0, min(127, 127 - (int) round(Color::alpha($packed) * 127 / 255))),
         );
 
         return false === $allocated ? 0 : $allocated;
@@ -754,15 +754,15 @@ final class GdPipeline
 
     private function pixel(\GdImage $image, int $x, int $y): int
     {
-        $colour = imagecolorat($image, $x, $y);
-        $alpha = 255 - (int) round((($colour >> 24) & 0x7F) * 255 / 127);
+        $color = imagecolorat($image, $x, $y);
+        $alpha = 255 - (int) round((($color >> 24) & 0x7F) * 255 / 127);
 
-        return ($alpha << 24) | ($colour & 0xFFFFFF);
+        return ($alpha << 24) | ($color & 0xFFFFFF);
     }
 
     private function clone(\GdImage $image): \GdImage
     {
-        $copy = $this->canvas(imagesx($image), imagesy($image), Colour::TRANSPARENT);
+        $copy = $this->canvas(imagesx($image), imagesy($image), Color::TRANSPARENT);
         imagecopy($copy, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
 
         return $copy;

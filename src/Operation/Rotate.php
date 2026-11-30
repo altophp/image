@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Operation;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
@@ -41,7 +41,7 @@ final readonly class Rotate implements PortableOperationInterface
     {
         return $input->with(
             size: $this->boundingBox($input->size),
-            hasAlpha: $input->hasAlpha || (!$this->isQuarterTurn() && !Colour::isOpaque($this->background)),
+            hasAlpha: $input->hasAlpha || (!$this->isQuarterTurn() && !Color::isOpaque($this->background)),
         );
     }
 
@@ -72,8 +72,8 @@ final readonly class Rotate implements PortableOperationInterface
     {
         $parts = ['rotate=' . rtrim(rtrim(sprintf('%.4F', $this->degrees), '0'), '.')];
 
-        if (Colour::TRANSPARENT !== $this->background) {
-            $parts[] = 'bg:' . Colour::format($this->background);
+        if (Color::TRANSPARENT !== $this->background) {
+            $parts[] = 'bg:' . Color::format($this->background);
         }
 
         return implode(',', $parts);
@@ -85,7 +85,7 @@ final readonly class Rotate implements PortableOperationInterface
 
         return new self(
             (float) ($arguments['0'] ?? '0'),
-            Colour::parse($arguments['bg'] ?? 'transparent'),
+            Color::parse($arguments['bg'] ?? 'transparent'),
         );
     }
 }

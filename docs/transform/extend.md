@@ -24,7 +24,7 @@ Image::open('source-landscape.png')
 | `right` | `null` | Right padding |
 | `bottom` | `null` | Bottom padding |
 | `left` | `null` | Left padding |
-| `background` | transparent | Padding colour |
+| `background` | transparent | Padding color |
 
 ## Edge cases
 

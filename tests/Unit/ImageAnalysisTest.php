@@ -59,12 +59,12 @@ final class ImageAnalysisTest extends TestCase
     #[DataProvider('drivers')]
     public function testAnalyzeRunsTheRequestedTransformBeforeInspectingPixels(string $driver): void
     {
-        $colours = Image::open(Source::bytes($this->stripedBmp()))
+        $colors = Image::open(Source::bytes($this->stripedBmp()))
             ->using($this->driver($driver))
             ->crop(32, 32, x: 64, y: 0)
             ->analyze(new DominantColors(1));
 
-        self::assertSame([['colour' => '#0000ff', 'packed' => 0xFF0000FF, 'share' => 1.0]], $colours);
+        self::assertSame([['color' => '#0000ff', 'packed' => 0xFF0000FF, 'share' => 1.0]], $colors);
     }
 
     public function testImageSetAnalysisUsesIndividualImages(): void
@@ -92,7 +92,7 @@ final class ImageAnalysisTest extends TestCase
             ->using($this->driver($driver))
             ->cover(32, 32, gravity: \Alto\Image\Anchor::TopLeft);
 
-        self::assertSame([['colour' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0]], $image->analyze(new DominantColors(3)));
+        self::assertSame([['color' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0]], $image->analyze(new DominantColors(3)));
     }
 
     #[DataProvider('drivers')]
@@ -103,7 +103,7 @@ final class ImageAnalysisTest extends TestCase
             ->cover(32, 32, gravity: \Alto\Image\Anchor::TopLeft)->png()->bytes();
         $image = Image::open(Source::bytes($bytes))->using($this->driver($driver));
 
-        self::assertSame([['colour' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0]], $image->analyze(new DominantColors()));
+        self::assertSame([['color' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0]], $image->analyze(new DominantColors()));
     }
 
     #[DataProvider('drivers')]
@@ -158,8 +158,8 @@ final class ImageAnalysisTest extends TestCase
             $row = '';
 
             for ($x = 0; $x < $width; ++$x) {
-                $colour = $x < 32 ? 0xFF0000 : ($x < 64 ? 0x00FF00 : 0x0000FF);
-                $row .= \chr($colour & 0xFF) . \chr(($colour >> 8) & 0xFF) . \chr(($colour >> 16) & 0xFF);
+                $color = $x < 32 ? 0xFF0000 : ($x < 64 ? 0x00FF00 : 0x0000FF);
+                $row .= \chr($color & 0xFF) . \chr(($color >> 8) & 0xFF) . \chr(($color >> 16) & 0xFF);
             }
 
             $pixels .= str_pad($row, $stride, "\x00");

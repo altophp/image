@@ -29,7 +29,7 @@ final readonly class Metadata
 
     /**
      * @param int         $orientation the EXIF value, 1 through 8
-     * @param string      $colourSpace one of the class constants
+     * @param string      $colorSpace one of the class constants
      * @param string|null $icc         the profile description, never its bytes
      * @param int|null    $bytes        the encoded size, when it is known
      * @param bool        $hasMetadata whether the file carries EXIF, IPTC or XMP worth stripping
@@ -40,7 +40,7 @@ final readonly class Metadata
         public bool $hasAlpha = false,
         public int $frames = 1,
         public int $orientation = 1,
-        public string $colourSpace = self::SRGB,
+        public string $colorSpace = self::SRGB,
         public ?string $icc = null,
         public ?int $bytes = null,
         public bool $hasMetadata = false,
@@ -53,8 +53,8 @@ final readonly class Metadata
             throw new InvalidArgumentException(\sprintf('EXIF orientation falls in [1, 8], got %d.', $orientation));
         }
 
-        if (!\in_array($colourSpace, [self::SRGB, self::CMYK, self::GRAY, self::UNKNOWN], true)) {
-            throw new InvalidArgumentException(\sprintf('Unknown colour space "%s".', $colourSpace));
+        if (!\in_array($colorSpace, [self::SRGB, self::CMYK, self::GRAY, self::UNKNOWN], true)) {
+            throw new InvalidArgumentException(\sprintf('Unknown color space "%s".', $colorSpace));
         }
 
         if (null !== $bytes && $bytes < 0) {
@@ -117,7 +117,7 @@ final readonly class Metadata
             $this->hasAlpha,
             $this->frames,
             1,
-            $this->colourSpace,
+            $this->colorSpace,
             $this->icc,
             $this->bytes,
             $this->hasMetadata,
@@ -136,7 +136,7 @@ final readonly class Metadata
         ?bool $hasAlpha = null,
         ?int $frames = null,
         ?int $orientation = null,
-        ?string $colourSpace = null,
+        ?string $colorSpace = null,
         ?string $icc = null,
         ?int $bytes = null,
         ?bool $hasMetadata = null,
@@ -147,7 +147,7 @@ final readonly class Metadata
             $hasAlpha ?? $this->hasAlpha,
             $frames ?? $this->frames,
             $orientation ?? $this->orientation,
-            $colourSpace ?? $this->colourSpace,
+            $colorSpace ?? $this->colorSpace,
             $icc ?? $this->icc,
             $bytes ?? $this->bytes,
             $hasMetadata ?? $this->hasMetadata,
@@ -162,7 +162,7 @@ final readonly class Metadata
             $this->hasAlpha,
             $this->frames,
             $this->orientation,
-            $this->colourSpace,
+            $this->colorSpace,
             null,
             $this->bytes,
             $this->hasMetadata,
@@ -177,7 +177,7 @@ final readonly class Metadata
             $this->hasAlpha,
             $this->frames,
             $this->orientation,
-            $this->colourSpace,
+            $this->colorSpace,
             $this->icc,
             null,
             $this->hasMetadata,

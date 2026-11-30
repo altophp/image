@@ -103,7 +103,7 @@ final class AnalyzerTest extends TestCase
         self::assertSame(0.0722 * 255, $raster->luma(2, 0));
     }
 
-    public function testDominantColoursAreColoursTheImageActuallyHeld(): void
+    public function testDominantColorsAreColorsTheImageActuallyHeld(): void
     {
         // Three quarters one red, one quarter one blue.
         $pixels = array_merge(
@@ -114,19 +114,19 @@ final class AnalyzerTest extends TestCase
         $dominant = (new DominantColors(2))->analyze(new Raster(8, 8, $pixels));
 
         self::assertCount(2, $dominant);
-        self::assertSame('#e63946', $dominant[0]['colour']);
+        self::assertSame('#e63946', $dominant[0]['color']);
         self::assertSame(0.75, $dominant[0]['share']);
-        self::assertSame('#1d3557', $dominant[1]['colour']);
+        self::assertSame('#1d3557', $dominant[1]['color']);
         self::assertSame(0.25, $dominant[1]['share']);
     }
 
-    public function testDominantColourConfigurationHasUsefulBounds(): void
+    public function testDominantColorConfigurationHasUsefulBounds(): void
     {
         try {
             new DominantColors(0);
-            self::fail('A zero colour result was accepted.');
+            self::fail('A zero color result was accepted.');
         } catch (InvalidArgumentException $error) {
-            self::assertStringContainsString('at least one colour', $error->getMessage());
+            self::assertStringContainsString('at least one color', $error->getMessage());
         }
 
         $this->expectException(InvalidArgumentException::class);
@@ -135,7 +135,7 @@ final class AnalyzerTest extends TestCase
     }
 
     /**
-     * A pixel you cannot see is not a colour the image is made of.
+     * A pixel you cannot see is not a color the image is made of.
      */
     public function testTransparentPixelsDoNotCount(): void
     {
@@ -147,7 +147,7 @@ final class AnalyzerTest extends TestCase
         self::assertSame(1.0, $dominant[0]['share']);
     }
 
-    public function testAnEntirelyTransparentImageHasNoDominantColour(): void
+    public function testAnEntirelyTransparentImageHasNoDominantColor(): void
     {
         self::assertSame([], (new DominantColors())->analyze(new Raster(2, 2, array_fill(0, 4, 0))));
     }
@@ -330,8 +330,8 @@ final class AnalyzerTest extends TestCase
         foreach (array_reverse($rows) as $row) {
             $line = '';
 
-            foreach ($row as $colour) {
-                $line .= \chr($colour & 0xFF) . \chr(($colour >> 8) & 0xFF) . \chr(($colour >> 16) & 0xFF);
+            foreach ($row as $color) {
+                $line .= \chr($color & 0xFF) . \chr(($color >> 8) & 0xFF) . \chr(($color >> 16) & 0xFF);
             }
 
             $pixels .= str_pad($line, $stride, "\x00");
@@ -352,8 +352,8 @@ final class AnalyzerTest extends TestCase
         $pixels = '';
 
         foreach (array_reverse($rows) as $row) {
-            foreach ($row as $colour) {
-                $pixels .= pack('V', $colour);
+            foreach ($row as $color) {
+                $pixels .= pack('V', $color);
             }
         }
 

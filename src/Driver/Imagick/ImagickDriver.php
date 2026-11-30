@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Driver\Imagick;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Driver\Capabilities;
 use Alto\Image\Driver\DriverInterface;
 use Alto\Image\Driver\Encoding;
@@ -371,7 +371,7 @@ final class ImagickDriver implements DriverInterface
         };
 
         if (0.0 !== $degrees) {
-            $image->rotateImage($this->pipeline->pixel(Colour::BLACK), $degrees);
+            $image->rotateImage($this->pipeline->pixel(Color::BLACK), $degrees);
         }
 
         if (\defined(\Imagick::class . '::ORIENTATION_TOPLEFT')) {
@@ -635,7 +635,7 @@ final class ImagickDriver implements DriverInterface
             return;
         }
 
-        // stripImage() removes the colour profile along with everything else, so
+        // stripImage() removes the color profile along with everything else, so
         // a policy that keeps the profile has to put it back.
         $profile = $policy->keepsProfile() ? $this->readProfile($image) : null;
         $image->stripImage();
@@ -802,7 +802,7 @@ final class ImagickDriver implements DriverInterface
 
     private function delegatesSayLcms(): bool
     {
-        // When the version string omits delegates, probe with a one-pixel colour
+        // When the version string omits delegates, probe with a one-pixel color
         // space conversion.
         try {
             $probe = new \Imagick();

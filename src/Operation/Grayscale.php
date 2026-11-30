@@ -17,7 +17,7 @@ use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
 
 /**
- * Removes colour while preserving luminance.
+ * Removes color while preserving luminance.
  *
  * @author Simon André <smn.andre@gmail.com>
  */

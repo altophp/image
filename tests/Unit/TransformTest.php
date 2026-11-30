@@ -128,7 +128,7 @@ final class TransformTest extends TestCase
     public static function normalised(): iterable
     {
         yield 'a short hex becomes a long one' => ['rotate=90,bg:fff', 'rotate=90,bg:ffffff'];
-        yield 'a named colour becomes hex' => ['flatten=white', 'flatten=ffffff'];
+        yield 'a named color becomes hex' => ['flatten=white', 'flatten=ffffff'];
         yield 'the default scaling is not emitted' => ['cover=800x450,s:down', 'cover=800x450'];
         yield 'the default gravity is not emitted' => ['cover=800x450,g:center', 'cover=800x450'];
         yield 'a resolved ratio drops out' => ['cover=800x450,r:1.7777777777777777', 'cover=800x450'];
@@ -150,15 +150,15 @@ final class TransformTest extends TestCase
     }
 
     /**
-     * A comma separates arguments, so a colour written as a function cannot
+     * A comma separates arguments, so a color written as a function cannot
      * appear in a transform string at all.
      *
-     * The PHP API takes `rgb(230, 57, 70)` and every other form Colour reads;
+     * The PHP API takes `rgb(230, 57, 70)` and every other form Color reads;
      * the string form takes hex and the sixteen names, and normalises whatever
      * the API was given down to hex. A grammar that tried to accept both would
      * need quoting, and a transform that needs quoting is not a URL segment.
      */
-    public function testAColourFunctionIsNotPartOfTheStringGrammar(): void
+    public function testAColorFunctionIsNotPartOfTheStringGrammar(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
@@ -236,8 +236,8 @@ final class TransformTest extends TestCase
         self::assertSame($metadata, (new Overlay('mark.png'))->project($metadata));
         self::assertSame('flip=h', (string) Flip::horizontal());
         self::assertSame('flip=v', (string) Flip::vertical());
-        self::assertSame(Metadata::GRAY, (new IccConvert('gray'))->project($metadata)->colourSpace);
-        self::assertSame(Metadata::CMYK, (new IccConvert('cmyk'))->project($metadata)->colourSpace);
+        self::assertSame(Metadata::GRAY, (new IccConvert('gray'))->project($metadata)->colorSpace);
+        self::assertSame(Metadata::CMYK, (new IccConvert('cmyk'))->project($metadata)->colorSpace);
         self::assertSame('extend=2', (string) Extend::all(2));
 
         try {

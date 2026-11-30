@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Image\Operation;
 
 use Alto\Image\Anchor;
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Fit;
 use Alto\Image\FocalPoint;
@@ -34,7 +34,7 @@ final readonly class Resize implements PortableOperationInterface, Solvable
     /**
      * @param float|null            $ratio      used when a box is not fully given, so that `cover(ratio: 16/9)`
      *                                          survives until `widths()` resolves it
-     * @param int                   $background the pad colour for Contain, packed 0xAARRGGBB
+     * @param int                   $background the pad color for Contain, packed 0xAARRGGBB
      */
     public function __construct(
         public ?int $width = null,
@@ -136,7 +136,7 @@ final readonly class Resize implements PortableOperationInterface, Solvable
 
         return $input->with(
             size: $placement->output(),
-            hasAlpha: $input->hasAlpha || ($placement->hasPad() && !Colour::isOpaque($this->background)),
+            hasAlpha: $input->hasAlpha || ($placement->hasPad() && !Color::isOpaque($this->background)),
         );
     }
 
@@ -211,8 +211,8 @@ final readonly class Resize implements PortableOperationInterface, Solvable
             $parts[] = 'r:' . json_encode($this->ratio, \JSON_THROW_ON_ERROR);
         }
 
-        if (Fit::Contain === $this->fit && Colour::TRANSPARENT !== $this->background) {
-            $parts[] = 'bg:' . Colour::format($this->background);
+        if (Fit::Contain === $this->fit && Color::TRANSPARENT !== $this->background) {
+            $parts[] = 'bg:' . Color::format($this->background);
         }
 
         return implode(',', $parts);
@@ -233,7 +233,7 @@ final readonly class Resize implements PortableOperationInterface, Solvable
             self::gravity($gravity),
             Scaling::from($arguments['s'] ?? 'down'),
             null === $ratio ? null : (float) $ratio,
-            Colour::parse($arguments['bg'] ?? 'transparent'),
+            Color::parse($arguments['bg'] ?? 'transparent'),
         );
     }
 

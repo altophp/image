@@ -15,7 +15,7 @@ namespace Alto\Image\Tests\Unit;
 
 use Alto\Image\Analyzer\DominantColors;
 use Alto\Image\Analyzer\Raster;
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Driver\Encoding;
 use Alto\Image\Driver\Gd\GdDriver;
 use Alto\Image\Driver\Gd\GdPipeline;
@@ -88,8 +88,8 @@ final class GdDriverTest extends TestCase
         $pipeline = new GdPipeline();
         $image = $pipeline->canvas(4, 3, 0xFFFFFFFF);
 
-        self::assertSame($image, $pipeline->place($image, null, Colour::TRANSPARENT, null));
-        self::assertSame('6x2', (string) $pipeline->size($pipeline->conform($image, new Size(6, 2), Colour::TRANSPARENT)));
+        self::assertSame($image, $pipeline->place($image, null, Color::TRANSPARENT, null));
+        self::assertSame('6x2', (string) $pipeline->size($pipeline->conform($image, new Size(6, 2), Color::TRANSPARENT)));
     }
 
     public function testOverlayCoversBothCompositingModesAndRefusals(): void
@@ -186,13 +186,13 @@ final class GdDriverTest extends TestCase
         $raster = Raster::of($image, 2);
         self::assertLessThanOrEqual(2, $raster->width);
         self::assertLessThanOrEqual(2, $raster->height);
-        self::assertSame('#123456', $image->analyze(new DominantColors(1))[0]['colour']);
+        self::assertSame('#123456', $image->analyze(new DominantColors(1))[0]['color']);
 
         [$unrotated] = $pipeline->run($source, [new Rotate(0)]);
         self::assertSame($source, $unrotated);
 
         $placement = new Placement(4, 3, 4, 3);
-        self::assertSame('4x3', (string) $pipeline->size($pipeline->place($source, $placement, Colour::TRANSPARENT, null)));
+        self::assertSame('4x3', (string) $pipeline->size($pipeline->place($source, $placement, Color::TRANSPARENT, null)));
     }
 
     public function testAnImageWithAValidHeaderAndInvalidPixelsIsRejectedByGd(): void

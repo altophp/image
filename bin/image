@@ -52,14 +52,14 @@ final class Cli
     private const string BAD = "\033[31m";
     private const string OFF = "\033[0m";
 
-    private bool $colour;
+    private bool $color;
 
     /**
      * @param list<string> $argv
      */
     public function __construct(private readonly array $argv)
     {
-        $this->colour = \function_exists('posix_isatty') && @posix_isatty(\STDOUT) && false === getenv('NO_COLOR');
+        $this->color = \function_exists('posix_isatty') && @posix_isatty(\STDOUT) && false === getenv('NO_COLOR');
     }
 
     public function run(): int
@@ -188,7 +188,7 @@ final class Cli
             $this->pair('orientation', (string) $metadata->orientation);
             $this->pair('alpha', $metadata->hasAlpha ? 'yes' : 'no');
             $this->pair('frames', (string) $metadata->frames);
-            $this->pair('colour space', $metadata->colourSpace);
+            $this->pair('color space', $metadata->colorSpace);
             $this->pair('metadata', $metadata->hasMetadata ? 'exif, iptc or xmp present' : 'none');
             $this->pair('bytes', number_format($metadata->bytes ?? 0));
             $this->pair('signature', $source->signature());
@@ -279,11 +279,11 @@ final class Cli
         $after = memory_get_peak_usage(true);
 
         if (false === $image) {
-            return 'a 2000x1500 truecolour image could not be allocated at all.';
+            return 'a 2000x1500 truecolor image could not be allocated at all.';
         }
 
         return \sprintf(
-            'a 2000x1500 truecolour image is 12 MB of pixels, and PHP reported %.1f MB of it. '
+            'a 2000x1500 truecolor image is 12 MB of pixels, and PHP reported %.1f MB of it. '
             . 'Limits::maxPixels is your only decompression-bomb guard.',
             ($after - $before) / 1024 / 1024,
         );
@@ -313,9 +313,9 @@ final class Cli
         fwrite(\STDOUT, $text);
     }
 
-    private function paint(string $colour, string $text): string
+    private function paint(string $color, string $text): string
     {
-        return $this->colour ? $colour . $text . self::OFF : $text;
+        return $this->color ? $color . $text . self::OFF : $text;
     }
 }
 

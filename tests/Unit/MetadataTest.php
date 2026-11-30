@@ -86,7 +86,7 @@ final class MetadataTest extends TestCase
         foreach ([
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, frames: 0),
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, orientation: 9),
-            static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, colourSpace: 'display-p3'),
+            static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, colorSpace: 'display-p3'),
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, bytes: -1),
         ] as $invalid) {
             try {

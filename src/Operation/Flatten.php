@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Operation;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
 
@@ -24,22 +24,22 @@ use Alto\Image\Metadata;
  */
 final readonly class Flatten implements PortableOperationInterface
 {
-    public function __construct(public int $background = Colour::WHITE) {}
+    public function __construct(public int $background = Color::WHITE) {}
 
     public function project(Metadata $input): Metadata
     {
-        return $input->with(hasAlpha: !Colour::isOpaque($this->background) && $input->hasAlpha);
+        return $input->with(hasAlpha: !Color::isOpaque($this->background) && $input->hasAlpha);
     }
 
     public function __toString(): string
     {
-        return 'flatten=' . Colour::format($this->background);
+        return 'flatten=' . Color::format($this->background);
     }
 
     public static function parse(array $arguments): static
     {
         Arguments::check($arguments, [0 => 'string']);
 
-        return new self(Colour::parse($arguments['0'] ?? 'ffffff'));
+        return new self(Color::parse($arguments['0'] ?? 'ffffff'));
     }
 }

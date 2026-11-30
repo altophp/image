@@ -39,16 +39,16 @@ no image extension. Rendering uses GD or Imagick.
 ## Features
 
 - Crop by coordinates, anchor, focal point, attention or entropy.
-- Preserve ICC profiles or convert pixels to another colour space with Imagick.
+- Preserve ICC profiles or convert pixels to another color space with Imagick.
 - Transform animated images frame by frame with Imagick.
 - Produce several sizes and formats from one source decode.
 - Read files, encoded bytes and streams. Write files or storage backends.
 - Encode common raster formats supported by the selected driver. Controls
   include quality, effort, byte limits, progressive output and lossless output.
-- Extract dominant colours and compare images with perceptual hashes.
+- Extract dominant colors and compare images with perceptual hashes.
 
 See [crop](docs/transform/crop.md),
-[colour profile conversion](docs/transform/colour-profile.md),
+[color profile conversion](docs/transform/color-profile.md),
 [encoding](docs/formats.md#encode-output), [drivers](docs/drivers.md) and
 [analysis](docs/analysis.md).
 
@@ -167,7 +167,7 @@ $removed = $store->prune(new DateTimeImmutable('-30 days'));
 ## Metadata and safety
 
 EXIF, IPTC and XMP are stripped by default, so GPS coordinates in an uploaded
-photograph do not reach a browser by accident. The ICC colour profile is kept so
+photograph do not reach a browser by accident. The ICC color profile is kept so
 the pixels retain their meaning. Use `withMetadata()` to remove the profile too,
 or `keepMetadata()` to retain all supported metadata.
 

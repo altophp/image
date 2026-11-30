@@ -89,8 +89,8 @@ final class OverlayRenderingTest extends TestCase
             $pixels = self::pixels($bytes, $driver);
             $red = [];
 
-            foreach ($pixels as $position => $colour) {
-                if ([255, 0, 0] === $colour) {
+            foreach ($pixels as $position => $color) {
+                if ([255, 0, 0] === $color) {
                     $red[] = $position;
                 }
             }
@@ -238,8 +238,8 @@ final class OverlayRenderingTest extends TestCase
 
         for ($y = 0; $y < $image->getImageHeight(); ++$y) {
             for ($x = 0; $x < $image->getImageWidth(); ++$x) {
-                $colour = $image->getImagePixelColor($x, $y)->getColor();
-                $pixels[$x . ':' . $y] = [$colour['r'], $colour['g'], $colour['b']];
+                $color = $image->getImagePixelColor($x, $y)->getColor();
+                $pixels[$x . ':' . $y] = [$color['r'], $color['g'], $color['b']];
             }
         }
 

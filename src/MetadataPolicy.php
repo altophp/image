@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Image;
 
 /**
- * Controls which source metadata survives; the default retains only the colour profile.
+ * Controls which source metadata survives; the default retains only the color profile.
  *
  * @author Simon André <smn.andre@gmail.com>
  */
@@ -26,9 +26,9 @@ enum MetadataPolicy: string
     case Strip = 'strip';
 
     /**
-     * Keep the colour profile, remove EXIF, IPTC and XMP.
+     * Keep the color profile, remove EXIF, IPTC and XMP.
      */
-    case ColourProfile = 'profile';
+    case ColorProfile = 'profile';
 
     /**
      * Keep everything the driver can carry across.
@@ -37,7 +37,7 @@ enum MetadataPolicy: string
 
     public function keepsProfile(): bool
     {
-        return self::ColourProfile === $this || self::Keep === $this;
+        return self::ColorProfile === $this || self::Keep === $this;
     }
 
     public function keepsMetadata(): bool
@@ -57,7 +57,7 @@ enum MetadataPolicy: string
     {
         return match ($this) {
             self::Strip => $metadata->withoutIcc()->with(hasMetadata: false),
-            self::ColourProfile => $metadata->with(hasMetadata: false),
+            self::ColorProfile => $metadata->with(hasMetadata: false),
             self::Keep => $metadata,
         };
     }

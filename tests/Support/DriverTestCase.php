@@ -517,7 +517,7 @@ abstract class DriverTestCase extends TestCase
         self::assertGreaterThan(230.0, $right, 'The white half of a hard edge did not stay white.');
     }
 
-    public function testAFlatColourStaysFlat(): void
+    public function testAFlatColorStaysFlat(): void
     {
         $result = Image::open(self::corpus()->path('flat.png'))
             ->using($this->driver())

@@ -57,7 +57,7 @@ final class TestToolkitTest extends TestCase
 
         try {
             self::assertImageIsFlat($bytes, new GdDriver());
-            self::fail('A two-colour image was accepted as flat.');
+            self::fail('A two-color image was accepted as flat.');
         } catch (AssertionFailedError $error) {
             self::assertStringContainsString('pixel at', $error->getMessage());
         }

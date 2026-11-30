@@ -17,7 +17,7 @@ use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
 
 /**
- * Inverts every colour channel, leaving alpha alone.
+ * Inverts every color channel, leaving alpha alone.
  *
  * @author Simon André <smn.andre@gmail.com>
  */

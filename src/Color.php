@@ -16,11 +16,11 @@ namespace Alto\Image;
 use Alto\Image\Exception\InvalidArgumentException;
 
 /**
- * Parses and formats colours represented as packed 0xAARRGGBB integers.
+ * Parses and formats colors represented as packed 0xAARRGGBB integers.
  *
  * @author Simon André <smn.andre@gmail.com>
  */
-final class Colour
+final class Color
 {
     public const int TRANSPARENT = 0x00000000;
 
@@ -83,7 +83,7 @@ final class Colour
         }
 
         throw new InvalidArgumentException(\sprintf(
-            'Could not read "%s" as a colour. Try #rgb, #rrggbb, #rrggbbaa, rgb(r, g, b), rgba(r, g, b, a), or one of: %s.',
+            'Could not read "%s" as a color. Try #rgb, #rrggbb, #rrggbbaa, rgb(r, g, b), rgba(r, g, b, a), or one of: %s.',
             $value,
             implode(', ', array_keys(self::NAMES)),
         ));

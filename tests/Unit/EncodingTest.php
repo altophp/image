@@ -28,11 +28,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(MetadataPolicy::class)]
 final class EncodingTest extends TestCase
 {
-    public function testTheDefaultKeepsTheColourProfileButNotPrivateMetadata(): void
+    public function testTheDefaultKeepsTheColorProfileButNotPrivateMetadata(): void
     {
         $encoding = new Encoding();
 
-        self::assertSame(MetadataPolicy::ColourProfile, $encoding->metadata);
+        self::assertSame(MetadataPolicy::ColorProfile, $encoding->metadata);
         self::assertTrue($encoding->metadata->keepsProfile());
         self::assertFalse($encoding->metadata->keepsMetadata());
     }
@@ -117,7 +117,7 @@ final class EncodingTest extends TestCase
         self::assertFalse((new Encoding(metadata: MetadataPolicy::Strip))->isPassThrough($bare));
         self::assertTrue((new Encoding(metadata: MetadataPolicy::Keep))->isPassThrough($carrying));
         self::assertFalse((new Encoding(metadata: MetadataPolicy::Strip))->isPassThrough($profiled));
-        self::assertFalse((new Encoding(metadata: MetadataPolicy::ColourProfile))->isPassThrough($profiled));
+        self::assertFalse((new Encoding(metadata: MetadataPolicy::ColorProfile))->isPassThrough($profiled));
     }
 
     public function testMetadataPoliciesProjectOnlyWhatTheyActuallyKeep(): void
@@ -126,8 +126,8 @@ final class EncodingTest extends TestCase
 
         self::assertNull(MetadataPolicy::Strip->project($source)->icc);
         self::assertFalse(MetadataPolicy::Strip->project($source)->hasMetadata);
-        self::assertSame('Adobe RGB', MetadataPolicy::ColourProfile->project($source)->icc);
-        self::assertFalse(MetadataPolicy::ColourProfile->project($source)->hasMetadata);
+        self::assertSame('Adobe RGB', MetadataPolicy::ColorProfile->project($source)->icc);
+        self::assertFalse(MetadataPolicy::ColorProfile->project($source)->hasMetadata);
         self::assertSame($source, MetadataPolicy::Keep->project($source));
         self::assertTrue(MetadataPolicy::Keep->keepsProfile());
         self::assertTrue(MetadataPolicy::Keep->keepsMetadata());

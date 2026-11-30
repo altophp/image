@@ -226,7 +226,7 @@ final class ResamplingQualityTest extends TestCase
         self::assertGreaterThan(238.0, $raster->luma($raster->width - 2, $middle), 'The white half went grey.');
     }
 
-    public function testAFlatColourStaysFlat(): void
+    public function testAFlatColorStaysFlat(): void
     {
         if (!GdDriver::isAvailable()) {
             self::markTestSkipped('ext-gd is not installed here.');
@@ -317,10 +317,10 @@ final class ResamplingQualityTest extends TestCase
                         }
 
                         $area = $weightX * $weightY;
-                        $colour = imagecolorat($image, $i, $j);
-                        $red += (($colour >> 16) & 0xFF) * $area;
-                        $green += (($colour >> 8) & 0xFF) * $area;
-                        $blue += ($colour & 0xFF) * $area;
+                        $color = imagecolorat($image, $i, $j);
+                        $red += (($color >> 16) & 0xFF) * $area;
+                        $green += (($color >> 8) & 0xFF) * $area;
+                        $blue += ($color & 0xFF) * $area;
                         $weight += $area;
                     }
                 }
@@ -347,11 +347,11 @@ final class ResamplingQualityTest extends TestCase
 
         for ($y = 0; $y < $height; ++$y) {
             for ($x = 0; $x < $width; ++$x) {
-                $colour = imagecolorat($image, $x, $y);
+                $color = imagecolorat($image, $x, $y);
                 [$red, $green, $blue] = $pixels[$y * $width + $x];
-                $sum += ((($colour >> 16) & 0xFF) - $red) ** 2
-                    + ((($colour >> 8) & 0xFF) - $green) ** 2
-                    + (($colour & 0xFF) - $blue) ** 2;
+                $sum += ((($color >> 16) & 0xFF) - $red) ** 2
+                    + ((($color >> 8) & 0xFF) - $green) ** 2
+                    + (($color & 0xFF) - $blue) ** 2;
             }
         }
 

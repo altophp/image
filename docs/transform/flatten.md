@@ -20,14 +20,14 @@ Image::open('source-transparent.png')
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `background` | white | Composite colour |
+| `background` | white | Composite color |
 
 ## Edge cases
 
 - An opaque source is unchanged.
 - An opaque background removes alpha.
 - A transparent background can preserve alpha.
-- Flatten before JPEG encoding to control the replacement colour.
+- Flatten before JPEG encoding to control the replacement color.
 
 ## Driver support
 

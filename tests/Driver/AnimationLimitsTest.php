@@ -120,9 +120,9 @@ final class AnimationLimitsTest extends TestCase
             self::markTestSkipped('Imagick format not available.');
         }
         $sequence = new \Imagick();
-        foreach (['red', 'green', 'blue'] as $colour) {
+        foreach (['red', 'green', 'blue'] as $color) {
             $frame = new \Imagick();
-            $frame->newImage(2, 2, new \ImagickPixel($colour));
+            $frame->newImage(2, 2, new \ImagickPixel($color));
             $frame->setImageFormat($format);
             $frame->setImageDelay(10);
             $sequence->addImage($frame);

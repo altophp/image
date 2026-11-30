@@ -44,7 +44,7 @@ final class IccConversionTest extends TestCase
         $this->driver = new ImagickDriver();
 
         if (Support::No === $this->driver->supports(new IccConvert())) {
-            self::markTestSkipped('This ImageMagick build has no colour management support.');
+            self::markTestSkipped('This ImageMagick build has no color management support.');
         }
 
         $this->directory = sys_get_temp_dir() . '/alto-icc-' . bin2hex(random_bytes(6));
@@ -79,31 +79,31 @@ final class IccConversionTest extends TestCase
     }
 
     #[DataProvider('namedProfiles')]
-    public function testNamedProfilesChangeTheEncodedColourSpace(
+    public function testNamedProfilesChangeTheEncodedColorSpace(
         string $profile,
         string $expected,
-        string $sourceColourSpace,
+        string $sourceColorSpace,
         Format $sourceFormat,
         Format $outputFormat,
     ): void {
-        $source = $this->imageFixture('source.' . $sourceFormat->value, $sourceColourSpace, $sourceFormat->value);
+        $source = $this->imageFixture('source.' . $sourceFormat->value, $sourceColorSpace, $sourceFormat->value);
 
         $bytes = Image::open($source)
             ->using($this->driver())
-            ->convertColourProfile($profile)
+            ->convertColorProfile($profile)
             ->encode($outputFormat)
             ->bytes();
         $rendered = new \Imagick();
         $rendered->readImageBlob($bytes);
-        $expectedColourSpace = match ($expected) {
+        $expectedColorSpace = match ($expected) {
             'srgb' => \Imagick::COLORSPACE_SRGB,
             'gray' => \Imagick::COLORSPACE_GRAY,
             'cmyk' => \Imagick::COLORSPACE_CMYK,
-            default => throw new \LogicException('Unknown expected colour space.'),
+            default => throw new \LogicException('Unknown expected color space.'),
         };
 
-        self::assertSame($expectedColourSpace, $rendered->getImageColorspace());
-        self::assertSame($expected, Source::bytes($bytes)->metadata()->colourSpace);
+        self::assertSame($expectedColorSpace, $rendered->getImageColorspace());
+        self::assertSame($expected, Source::bytes($bytes)->metadata()->colorSpace);
 
         if ('gray' === $expected) {
             $pixel = $rendered->getImagePixelColor(0, 0)->getColor();
@@ -122,7 +122,7 @@ final class IccConversionTest extends TestCase
 
         $bytes = Image::open($source)
             ->using($this->driver())
-            ->convertColourProfile($profile)
+            ->convertColorProfile($profile)
             ->jpeg(100)
             ->bytes();
         $rendered = new \Imagick();
@@ -147,7 +147,7 @@ final class IccConversionTest extends TestCase
             try {
                 Image::open($source)
                     ->using($this->driver())
-                    ->convertColourProfile($path)
+                    ->convertColorProfile($path)
                     ->jpeg(100)
                     ->bytes();
                 self::fail('An unusable ICC profile was applied.');
@@ -166,15 +166,15 @@ final class IccConversionTest extends TestCase
         return $this->driver;
     }
 
-    private function imageFixture(string $name, string $colourSpace, string $format): string
+    private function imageFixture(string $name, string $colorSpace, string $format): string
     {
         $path = $this->directory . '/' . $name;
         $image = new \Imagick();
         $image->newImage(4, 4, new \ImagickPixel('rgb(196, 76, 24)'));
-        $image->setImageColorspace(match ($colourSpace) {
+        $image->setImageColorspace(match ($colorSpace) {
             'srgb' => \Imagick::COLORSPACE_SRGB,
             'cmyk' => \Imagick::COLORSPACE_CMYK,
-            default => throw new \LogicException('Unknown source colour space.'),
+            default => throw new \LogicException('Unknown source color space.'),
         });
         $image->setImageFormat($format);
 

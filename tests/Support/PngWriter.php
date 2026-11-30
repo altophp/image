@@ -38,12 +38,12 @@ final class PngWriter
     ];
 
     /**
-     * Truecolour at sixteen bits a channel.
+     * Truecolor at sixteen bits a channel.
      *
      * GD reads this and gives back eight bits, which is a real answer and not an
      * exact one. ImageMagick at Q16 keeps all of it.
      */
-    public static function truecolour16(int $width, int $height): string
+    public static function truecolor16(int $width, int $height): string
     {
         $rows = [];
 
@@ -132,7 +132,7 @@ final class PngWriter
     }
 
     /**
-     * Truecolour, interlaced, so that the first pass is not the top of the image.
+     * Truecolor, interlaced, so that the first pass is not the top of the image.
      */
     public static function interlaced(int $width, int $height): string
     {
@@ -196,7 +196,7 @@ final class PngWriter
         int $width,
         int $height,
         int $depth,
-        int $colourType,
+        int $colorType,
         int $interlace,
         array $rows,
         string $extra = '',
@@ -208,7 +208,7 @@ final class PngWriter
         }
 
         return self::SIGNATURE
-            . self::chunk('IHDR', pack('N2C5', $width, $height, $depth, $colourType, 0, 0, $interlace))
+            . self::chunk('IHDR', pack('N2C5', $width, $height, $depth, $colorType, 0, 0, $interlace))
             . $extra
             . self::chunk('IDAT', (string) gzcompress($data, 6))
             . self::chunk('IEND', '');

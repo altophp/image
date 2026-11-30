@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace Alto\Image\Tests;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Tests\Support\SourceClassTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
 
 #[CoversNothing]
-final class ColourTest extends SourceClassTestCase
+final class ColorTest extends SourceClassTestCase
 {
-    protected const string SUBJECT = Colour::class;
+    protected const string SUBJECT = Color::class;
 }

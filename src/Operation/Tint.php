@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Operation;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
@@ -29,7 +29,7 @@ final readonly class Tint implements PortableOperationInterface
      * @param float $strength how far towards the tint to move, 0.0 through 1.0
      */
     public function __construct(
-        public int $colour = Colour::BLACK,
+        public int $color = Color::BLACK,
         public float $strength = 1.0,
     ) {
         if ($strength < 0.0 || $strength > 1.0) {
@@ -44,7 +44,7 @@ final readonly class Tint implements PortableOperationInterface
 
     public function __toString(): string
     {
-        $parts = ['tint=' . Colour::format($this->colour)];
+        $parts = ['tint=' . Color::format($this->color)];
 
         if (1.0 !== $this->strength) {
             $parts[] = 'o:' . json_encode($this->strength, \JSON_THROW_ON_ERROR);
@@ -58,7 +58,7 @@ final readonly class Tint implements PortableOperationInterface
         Arguments::check($arguments, [0 => 'string', 'o' => 'float']);
 
         return new self(
-            Colour::parse($arguments['0'] ?? 'black'),
+            Color::parse($arguments['0'] ?? 'black'),
             (float) ($arguments['o'] ?? '1'),
         );
     }
