@@ -8,6 +8,7 @@
 - Negotiate ICC preservation against source metadata, reject failed ICC conversion, and remove the unsupported copyright-only metadata policy.
 - Preserve per-pixel overlay transparency when applying opacity with GD and Imagick.
 - Move internal test support out of the distributed source tree.
+- Run on 32-bit PHP builds, such as WebAssembly ones: colour constants and parsed colours stay integers. Add `Colour::BLACK` and `Colour::WHITE`.
 
 Notable user-visible changes are documented here from the first public release.
 

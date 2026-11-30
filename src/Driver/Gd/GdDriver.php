@@ -424,7 +424,7 @@ final class GdDriver implements DriverInterface
 
     private function flattenForOpaqueFormat(\GdImage $image): \GdImage
     {
-        $canvas = $this->pipeline->canvas(imagesx($image), imagesy($image), 0xFFFFFFFF);
+        $canvas = $this->pipeline->canvas(imagesx($image), imagesy($image), Colour::WHITE);
         imagealphablending($canvas, true);
         imagecopy($canvas, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
         imagealphablending($canvas, false);

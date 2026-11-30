@@ -177,7 +177,7 @@ abstract readonly class AbstractImage
         return $this->apply(new Orient());
     }
 
-    public function flatten(string|int $background = 0xFFFFFFFF): static
+    public function flatten(string|int $background = Colour::WHITE): static
     {
         return $this->apply(new Flatten(\is_string($background) ? Colour::parse($background) : $background));
     }

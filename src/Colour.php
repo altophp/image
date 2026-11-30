@@ -24,25 +24,35 @@ final class Colour
 {
     public const int TRANSPARENT = 0x00000000;
 
+    public const int BLACK = self::OPAQUE;
+
+    public const int WHITE = self::OPAQUE | 0xFFFFFF;
+
+    /**
+     * Full alpha, written as a shift: the literal 0xFF000000 is a float where PHP
+     * integers are 32-bit, as in WebAssembly builds.
+     */
+    private const int OPAQUE = 0xFF << 24;
+
     private const array NAMES = [
         'transparent' => 0x00000000,
-        'black' => 0xFF000000,
-        'silver' => 0xFFC0C0C0,
-        'gray' => 0xFF808080,
-        'grey' => 0xFF808080,
-        'white' => 0xFFFFFFFF,
-        'maroon' => 0xFF800000,
-        'red' => 0xFFFF0000,
-        'purple' => 0xFF800080,
-        'fuchsia' => 0xFFFF00FF,
-        'green' => 0xFF008000,
-        'lime' => 0xFF00FF00,
-        'olive' => 0xFF808000,
-        'yellow' => 0xFFFFFF00,
-        'navy' => 0xFF000080,
-        'blue' => 0xFF0000FF,
-        'teal' => 0xFF008080,
-        'aqua' => 0xFF00FFFF,
+        'black' => self::BLACK,
+        'silver' => self::OPAQUE | 0xC0C0C0,
+        'gray' => self::OPAQUE | 0x808080,
+        'grey' => self::OPAQUE | 0x808080,
+        'white' => self::WHITE,
+        'maroon' => self::OPAQUE | 0x800000,
+        'red' => self::OPAQUE | 0xFF0000,
+        'purple' => self::OPAQUE | 0x800080,
+        'fuchsia' => self::OPAQUE | 0xFF00FF,
+        'green' => self::OPAQUE | 0x008000,
+        'lime' => self::OPAQUE | 0x00FF00,
+        'olive' => self::OPAQUE | 0x808000,
+        'yellow' => self::OPAQUE | 0xFFFF00,
+        'navy' => self::OPAQUE | 0x000080,
+        'blue' => self::OPAQUE | 0x0000FF,
+        'teal' => self::OPAQUE | 0x008080,
+        'aqua' => self::OPAQUE | 0x00FFFF,
     ];
 
     /**
@@ -145,7 +155,7 @@ final class Colour
             return null;
         }
 
-        return (int) hexdec(substr($expanded, 6, 2) . substr($expanded, 0, 6));
+        return ((int) hexdec(substr($expanded, 6, 2)) << 24) | (int) hexdec(substr($expanded, 0, 6));
     }
 
     private static function fromFunction(string $text): ?int

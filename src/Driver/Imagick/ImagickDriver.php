@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Driver\Imagick;
 
+use Alto\Image\Colour;
 use Alto\Image\Driver\Capabilities;
 use Alto\Image\Driver\DriverInterface;
 use Alto\Image\Driver\Encoding;
@@ -368,7 +369,7 @@ final class ImagickDriver implements DriverInterface
         };
 
         if (0.0 !== $degrees) {
-            $image->rotateImage($this->pipeline->pixel(0xFF000000), $degrees);
+            $image->rotateImage($this->pipeline->pixel(Colour::BLACK), $degrees);
         }
 
         if (\defined(\Imagick::class . '::ORIENTATION_TOPLEFT')) {
