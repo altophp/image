@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Operation;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
@@ -27,7 +27,7 @@ final readonly class Trim implements PortableOperationInterface
 {
     /**
      * @param int      $threshold  per-channel tolerance, 0 through 255
-     * @param int|null $background the colour to trim, or null to read the corner pixel
+     * @param int|null $background the color to trim, or null to read the corner pixel
      */
     public function __construct(
         public int $threshold = 10,
@@ -51,7 +51,7 @@ final readonly class Trim implements PortableOperationInterface
         $parts = ['trim=' . $this->threshold];
 
         if (null !== $this->background) {
-            $parts[] = 'bg:' . Colour::format($this->background);
+            $parts[] = 'bg:' . Color::format($this->background);
         }
 
         return implode(',', $parts);
@@ -63,7 +63,7 @@ final readonly class Trim implements PortableOperationInterface
 
         return new self(
             (int) ($arguments['0'] ?? '10'),
-            isset($arguments['bg']) ? Colour::parse($arguments['bg']) : null,
+            isset($arguments['bg']) ? Color::parse($arguments['bg']) : null,
         );
     }
 }

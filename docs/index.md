@@ -27,7 +27,7 @@ Start with the complete first workflow, then choose pages by task.
 - [Image sets](image-sets.md): render several outputs from one source decode.
 - [Storage](storage.md): save, cache, and reuse image derivatives.
 - [Safety](safety.md): control metadata, resources, and untrusted input.
-- [Analysis](analysis.md): extract colours and compare images perceptually.
+- [Analysis](analysis.md): extract colors and compare images perceptually.
 - [Drivers](drivers.md): choose GD, Imagick, or a third-party implementation.
 - [CLI](cli.md): inspect and convert images from the command line.
 

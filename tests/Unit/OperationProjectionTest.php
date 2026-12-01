@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Tests\Unit;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Format;
 use Alto\Image\Metadata;
 use Alto\Image\Operation\Blur;
@@ -132,7 +132,7 @@ final class OperationProjectionTest extends TestCase
         $transparent = new Metadata(new Size(10, 10), Format::Png, hasAlpha: true);
 
         self::assertFalse((new Flatten(0xFFFFFFFF))->project($transparent)->hasAlpha);
-        self::assertTrue((new Flatten(Colour::parse('#ffffff80')))->project($transparent)->hasAlpha);
+        self::assertTrue((new Flatten(Color::parse('#ffffff80')))->project($transparent)->hasAlpha);
     }
 
     public function testPaddingWithATransparentBackgroundIntroducesAlpha(): void
@@ -145,12 +145,12 @@ final class OperationProjectionTest extends TestCase
         self::assertFalse(Transform::parse('extend=10,bg:000000')->project($opaque)->hasAlpha);
     }
 
-    public function testAColourProfileConversionIsVisibleInTheProjection(): void
+    public function testAColorProfileConversionIsVisibleInTheProjection(): void
     {
-        $cmyk = new Metadata(new Size(10, 10), Format::Jpeg, colourSpace: Metadata::CMYK);
+        $cmyk = new Metadata(new Size(10, 10), Format::Jpeg, colorSpace: Metadata::CMYK);
         $projected = (new IccConvert('srgb'))->project($cmyk);
 
-        self::assertSame(Metadata::SRGB, $projected->colourSpace);
+        self::assertSame(Metadata::SRGB, $projected->colorSpace);
         self::assertSame('srgb', $projected->icc);
     }
 

@@ -1,6 +1,6 @@
 # Imagick
 
-Imagick exposes ImageMagick formats, delegates, and colour management to PHP.
+Imagick exposes ImageMagick formats, delegates, and color management to PHP.
 
 ## Installation
 

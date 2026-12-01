@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Driver\Gd;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Driver\Capabilities;
 use Alto\Image\Driver\DriverInterface;
 use Alto\Image\Driver\Encoding;
@@ -105,7 +105,7 @@ final class GdDriver implements DriverInterface
             $operation instanceof Adjust,
             $operation instanceof Tint => Support::Approximate,
 
-            // GD has no concept of a colour profile. Answering anything but No
+            // GD has no concept of a color profile. Answering anything but No
             // here would let a CMYK photograph reach a browser as inverted mud
             // while the library reported success.
             $operation instanceof IccConvert => Support::No,
@@ -236,7 +236,7 @@ final class GdDriver implements DriverInterface
 
         $this->judge($warnings, $plan);
 
-        // A palette image cannot hold the intermediate colours a resample
+        // A palette image cannot hold the intermediate colors a resample
         // produces, so everything is promoted before anything touches it.
         if (!imageistruecolor($image)) {
             imagepalettetotruecolor($image);
@@ -424,7 +424,7 @@ final class GdDriver implements DriverInterface
 
     private function flattenForOpaqueFormat(\GdImage $image): \GdImage
     {
-        $canvas = $this->pipeline->canvas(imagesx($image), imagesy($image), Colour::WHITE);
+        $canvas = $this->pipeline->canvas(imagesx($image), imagesy($image), Color::WHITE);
         imagealphablending($canvas, true);
         imagecopy($canvas, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
         imagealphablending($canvas, false);

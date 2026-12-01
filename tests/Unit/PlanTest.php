@@ -115,7 +115,7 @@ final class PlanTest extends TestCase
             'icc' => [
                 new NegotiationDriver(operation: Support::No),
                 Output::new()->with(transform: Transform::new()->with(new IccConvert())),
-                'GD has no concept of a colour profile',
+                'GD has no concept of a color profile',
             ],
             'operation' => [
                 new NegotiationDriver(operation: Support::No),

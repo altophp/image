@@ -1,19 +1,19 @@
-# Convert a colour profile
+# Convert a color profile
 
-`convertColourProfile()` transforms pixel values into another colour space.
+`convertColorProfile()` transforms pixel values into another color space.
 
 ## Example
 
 | Source: sRGB | Result: gray |
 | --- | --- |
-| ![sRGB source](../assets/examples/source-landscape.png) | ![Gray profile conversion](../assets/examples/convert-colour-profile.png) |
+| ![sRGB source](../assets/examples/source-landscape.png) | ![Gray profile conversion](../assets/examples/convert-color-profile.png) |
 
 ```php
 use Alto\Image\Image;
 
 Image::open('source-landscape.png')
-    ->convertColourProfile('gray')
-    ->save('convert-colour-profile.png');
+    ->convertColorProfile('gray')
+    ->save('convert-color-profile.png');
 ```
 
 ## Options
@@ -31,4 +31,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick requires LCMS. GD does not support colour-profile conversion.
+Imagick requires LCMS. GD does not support color-profile conversion.

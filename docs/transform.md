@@ -55,9 +55,9 @@ actual outputs. Smaller inputs are not enlarged by default.
 - [Pixelate](transform/pixelate.md)
 - [Tint](transform/tint.md)
 
-## Colour
+## Color
 
-- [Convert a colour profile](transform/colour-profile.md)
+- [Convert a color profile](transform/color-profile.md)
 
 Every method returns a new `Image` or `ImageSet`. The source is unchanged.
 Negotiation records driver approximations in `Plan::$degradations`.

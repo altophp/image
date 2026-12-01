@@ -42,8 +42,8 @@ final class CorpusTest extends TestCase
         $progressive = (string) file_get_contents($corpus->path('progressive.jpg'));
 
         self::assertStringContainsString("\xFF\xC2", $progressive, 'The progressive fixture has no SOF2 marker.');
-        self::assertSame('gray', Source::file($corpus->path('grayscale.jpg'))->metadata()->colourSpace);
-        self::assertSame('cmyk', Source::file($corpus->path('cmyk.jpg'))->metadata()->colourSpace);
+        self::assertSame('gray', Source::file($corpus->path('grayscale.jpg'))->metadata()->colorSpace);
+        self::assertSame('cmyk', Source::file($corpus->path('cmyk.jpg'))->metadata()->colorSpace);
     }
 
     public function testItBuildsAJpegWithRealDeviceExif(): void

@@ -25,7 +25,7 @@ Image::open('source-landscape.png')
 ## Edge cases
 
 - Block size must be at least 2.
-- A block larger than the image can reduce it to one colour region.
+- A block larger than the image can reduce it to one color region.
 - Dimensions and alpha do not change.
 - Pixelate after resizing for a stable apparent block size.
 

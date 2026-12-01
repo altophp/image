@@ -170,7 +170,7 @@ final class ArchitectureTest extends TestCase
         }
 
         self::assertSame([], $offences, \sprintf(
-            "Write a larger value as a shift, as Colour does with 0xFF << 24.\n  %s",
+            "Write a larger value as a shift, as Color does with 0xFF << 24.\n  %s",
             implode("\n  ", $offences),
         ));
     }
@@ -182,9 +182,9 @@ final class ArchitectureTest extends TestCase
      */
     public function testTheSurfaceIsStillTiered(): void
     {
-        $core = [
+        $stable = [
             'Image', 'ImageSet', 'Source', 'Metadata', 'Size', 'Limits', 'Transform',
-            'Format', 'Fit', 'Scaling', 'Anchor', 'Focus', 'FocalPoint', 'Colour',
+            'Format', 'Fit', 'Scaling', 'Anchor', 'Focus', 'FocalPoint', 'Color',
             'Effort', 'MetadataPolicy', 'FailOn',
         ];
 
@@ -216,13 +216,13 @@ final class ArchitectureTest extends TestCase
             'Exception/UnsupportedOperationException',
         ];
 
-        self::assertCount(17, $core, 'The core surface changed. Review the permanent promises.');
+        self::assertCount(17, $stable, 'The stable surface changed. Review the permanent promises.');
         self::assertCount(31, $extension, 'The extension surface changed. Review the driver and operation contracts.');
         self::assertCount(6, $integrations, 'The built-in integrations changed.');
         self::assertCount(0, $testing, 'The testing toolkit must remain outside the public source surface.');
         self::assertCount(9, $exceptions, 'The exception hierarchy changed.');
 
-        $promised = [...$core, ...$extension, ...$integrations, ...$testing, ...$exceptions];
+        $promised = [...$stable, ...$extension, ...$integrations, ...$testing, ...$exceptions];
 
         foreach ($promised as $type) {
             $path = \dirname(__DIR__, 2) . '/src/' . $type . '.php';

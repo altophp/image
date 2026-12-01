@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 namespace Alto\Image\Analyzer;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\InvalidArgumentException;
 
 /**
- * Extracts an image's dominant colours in descending frequency.
+ * Extracts an image's dominant colors in descending frequency.
  *
- * @implements AnalyzerInterface<list<array{colour: string, packed: int, share: float}>>
+ * @implements AnalyzerInterface<list<array{color: string, packed: int, share: float}>>
  *
  * @author Simon André <smn.andre@gmail.com>
  */
@@ -34,7 +34,7 @@ final readonly class DominantColors implements AnalyzerInterface
         public int $levels = 4,
     ) {
         if ($count < 1) {
-            throw new InvalidArgumentException(\sprintf('DominantColors returns at least one colour, got %d.', $count));
+            throw new InvalidArgumentException(\sprintf('DominantColors returns at least one color, got %d.', $count));
         }
 
         if ($levels < 2 || $levels > 16) {
@@ -43,7 +43,7 @@ final readonly class DominantColors implements AnalyzerInterface
     }
 
     /**
-     * @return list<array{colour: string, packed: int, share: float}>
+     * @return list<array{color: string, packed: int, share: float}>
      */
     public function analyze(Raster $raster): array
     {
@@ -54,7 +54,7 @@ final readonly class DominantColors implements AnalyzerInterface
             for ($x = 0; $x < $raster->width; ++$x) {
                 [$red, $green, $blue, $alpha] = $raster->rgba($x, $y);
 
-                // A pixel you cannot see is not a colour the image is made of.
+                // A pixel you cannot see is not a color the image is made of.
                 if ($alpha < 128) {
                     continue;
                 }
@@ -81,7 +81,7 @@ final readonly class DominantColors implements AnalyzerInterface
                 | intdiv($blue, $members);
 
             $dominant[] = [
-                'colour' => '#' . Colour::format($packed),
+                'color' => '#' . Color::format($packed),
                 'packed' => $packed,
                 'share' => round($members / $counted, 4),
             ];

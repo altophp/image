@@ -55,7 +55,7 @@ final class MetadataPassThroughTest extends TestCase
     public static function policies(): iterable
     {
         foreach (['gd', 'imagick'] as $driver) {
-            foreach ([MetadataPolicy::Strip, MetadataPolicy::ColourProfile] as $policy) {
+            foreach ([MetadataPolicy::Strip, MetadataPolicy::ColorProfile] as $policy) {
                 foreach (['iTXt', 'zTXt'] as $type) {
                     yield $driver . '-' . $policy->value . '-' . $type => [$driver, $policy, $type];
                 }

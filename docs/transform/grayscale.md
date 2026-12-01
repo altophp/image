@@ -1,6 +1,6 @@
 # Grayscale
 
-`grayscale()` removes colour while preserving luminance.
+`grayscale()` removes color while preserving luminance.
 
 ## Example
 

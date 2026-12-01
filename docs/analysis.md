@@ -3,22 +3,22 @@
 Analyzers receive a bounded raster from an `Image`. Calling `analyze()` may
 decode the source.
 
-## Extract dominant colours
+## Extract dominant colors
 
 ```php
 use Alto\Image\Analyzer\DominantColors;
 use Alto\Image\Image;
 
-$colours = Image::open('photo.jpg')->analyze(
+$colors = Image::open('photo.jpg')->analyze(
     new DominantColors(count: 5, levels: 4),
 );
 
-foreach ($colours as $colour) {
-    echo $colour['colour'] . ' ' . $colour['share'] . PHP_EOL;
+foreach ($colors as $color) {
+    echo $color['color'] . ' ' . $color['share'] . PHP_EOL;
 }
 ```
 
-Each item contains a CSS hexadecimal `colour`, its packed integer value, and its
+Each item contains a CSS hexadecimal `color`, its packed integer value, and its
 `share` of visible sampled pixels. Fully transparent pixels are ignored.
 
 ## Compare images perceptually

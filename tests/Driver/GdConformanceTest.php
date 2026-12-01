@@ -59,7 +59,7 @@ final class GdConformanceTest extends DriverTestCase
         self::assertSame('embedded', $metadata->icc);
         self::assertSame(
             Support::No,
-            $this->driver()->canEncode(new Encoding(Format::Jpeg, metadata: MetadataPolicy::ColourProfile), $metadata),
+            $this->driver()->canEncode(new Encoding(Format::Jpeg, metadata: MetadataPolicy::ColorProfile), $metadata),
         );
     }
 

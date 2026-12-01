@@ -21,7 +21,7 @@ Image::open('source-landscape.png')
 | Option | Default | Use |
 | --- | --- | --- |
 | `degrees` | required | Clockwise angle |
-| `background` | transparent | Exposed canvas colour |
+| `background` | transparent | Exposed canvas color |
 
 ## Edge cases
 

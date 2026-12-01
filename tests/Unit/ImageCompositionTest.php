@@ -228,7 +228,7 @@ final class ImageCompositionTest extends TestCase
             ->invert()
             ->pixelate()
             ->tint('#123456')
-            ->convertColourProfile()
+            ->convertColorProfile()
             ->keepMetadata();
 
         self::assertSame('', (string) $base->transform());
@@ -239,15 +239,15 @@ final class ImageCompositionTest extends TestCase
         self::assertSame(Format::Png, $changed->metadata()->format);
     }
 
-    public function testKeepingOnlyTheColourProfileIsTheDefault(): void
+    public function testKeepingOnlyTheColorProfileIsTheDefault(): void
     {
         $image = Image::open($this->source());
 
         self::assertSame(
-            $image->withMetadata(\Alto\Image\MetadataPolicy::ColourProfile)->signature(),
-            $image->keepColourProfile()->signature(),
+            $image->withMetadata(\Alto\Image\MetadataPolicy::ColorProfile)->signature(),
+            $image->keepColorProfile()->signature(),
         );
-        self::assertSame($image->signature(), $image->keepColourProfile()->signature());
+        self::assertSame($image->signature(), $image->keepColorProfile()->signature());
         self::assertNotSame($image->signature(), $image->keepMetadata()->signature());
     }
 

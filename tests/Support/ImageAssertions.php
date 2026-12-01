@@ -131,7 +131,7 @@ trait ImageAssertions
     }
 
     /**
-     * The image is one flat colour, within a tolerance per channel.
+     * The image is one flat color, within a tolerance per channel.
      */
     protected static function assertImageIsFlat(string $bytes, DriverInterface $driver, int $tolerance = 4, string $message = ''): void
     {
@@ -147,7 +147,7 @@ trait ImageAssertions
 
                 if (abs($r - $red) > $tolerance || abs($g - $green) > $tolerance || abs($b - $blue) > $tolerance) {
                     Assert::fail(\sprintf(
-                        '%sExpected one flat colour, and the pixel at (%d, %d) is rgb(%d, %d, %d) against rgb(%d, %d, %d) at the origin.',
+                        '%sExpected one flat color, and the pixel at (%d, %d) is rgb(%d, %d, %d) against rgb(%d, %d, %d) at the origin.',
                         '' === $message ? '' : $message . "\n",
                         $x,
                         $y,

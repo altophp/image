@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Alto\Image\Driver\Imagick;
 
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Exception\DriverException;
 use Alto\Image\Focus;
 use Alto\Image\Format;
@@ -79,7 +79,7 @@ final class ImagickPipeline
 
             [$image, $note] = match (true) {
                 $operation instanceof Resize => [$this->place($image, $placement, $operation->background, $this->focus($operation)), null],
-                $operation instanceof Crop => [$this->place($image, $placement, Colour::TRANSPARENT, $this->focus($operation)), null],
+                $operation instanceof Crop => [$this->place($image, $placement, Color::TRANSPARENT, $this->focus($operation)), null],
                 $operation instanceof Extend => [$this->place($image, $placement, $operation->background, null), null],
                 $operation instanceof Trim => [$this->trim($image, $operation), null],
                 $operation instanceof Rotate => $this->rotate($image, $operation),
@@ -409,7 +409,7 @@ final class ImagickPipeline
         $canvas->setImageFormat($image->getImageFormat());
         $canvas->compositeImage($image, \Imagick::COMPOSITE_OVER, 0, 0);
 
-        if (Colour::isOpaque($background)) {
+        if (Color::isOpaque($background)) {
             $canvas->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
         }
 
@@ -491,7 +491,7 @@ final class ImagickPipeline
 
     private function grayscale(\Imagick $image): \Imagick
     {
-        // Desaturate while retaining sRGB and the projected colour space.
+        // Desaturate while retaining sRGB and the projected color space.
         $image->modulateImage(100, 0, 100);
 
         return $image;
@@ -527,7 +527,7 @@ final class ImagickPipeline
         $image->modulateImage(100, 0, 100);
         $blend = (int) round(0xFF * $operation->strength);
         $opacity = (0xFF << 24) | ($blend << 16) | ($blend << 8) | $blend;
-        $image->tintImage($this->pixel($operation->colour), $this->pixel($opacity));
+        $image->tintImage($this->pixel($operation->color), $this->pixel($opacity));
 
         return $image;
     }
@@ -585,26 +585,26 @@ final class ImagickPipeline
     /**
      * Converts this package's 0xAARRGGBB into an ImagickPixel.
      *
-     * Opaque colours use rgb() because rgba() activates ImageMagick's alpha
+     * Opaque colors use rgb() because rgba() activates ImageMagick's alpha
      * channel even when alpha is 1, increasing opaque PNG output size.
      */
     public function pixel(int $packed): \ImagickPixel
     {
-        if (Colour::isOpaque($packed)) {
+        if (Color::isOpaque($packed)) {
             return new \ImagickPixel(\sprintf(
                 'rgb(%d, %d, %d)',
-                Colour::red($packed),
-                Colour::green($packed),
-                Colour::blue($packed),
+                Color::red($packed),
+                Color::green($packed),
+                Color::blue($packed),
             ));
         }
 
         return new \ImagickPixel(\sprintf(
             'rgba(%d, %d, %d, %s)',
-            Colour::red($packed),
-            Colour::green($packed),
-            Colour::blue($packed),
-            json_encode(round(Colour::alpha($packed) / 255, 4), \JSON_THROW_ON_ERROR),
+            Color::red($packed),
+            Color::green($packed),
+            Color::blue($packed),
+            json_encode(round(Color::alpha($packed) / 255, 4), \JSON_THROW_ON_ERROR),
         ));
     }
 

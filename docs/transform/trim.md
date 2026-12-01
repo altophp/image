@@ -20,13 +20,13 @@ Image::open('source-trim.png')
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `threshold` | `10` | Per-channel colour tolerance, from 0 to 255 |
-| `background` | corner pixel | Colour to remove |
+| `threshold` | `10` | Per-channel color tolerance, from 0 to 255 |
+| `background` | corner pixel | Color to remove |
 
 ## Edge cases
 
-- A zero threshold requires an exact colour match.
-- A high threshold can remove content close to the border colour.
+- A zero threshold requires an exact color match.
+- A high threshold can remove content close to the border color.
 - The final size depends on pixels. Before rendering, `size()` returns the source upper bound.
 - An image without a matching border is unchanged.
 

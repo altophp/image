@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Alto\Image\Internal;
 
 use Alto\Image\Anchor;
-use Alto\Image\Colour;
+use Alto\Image\Color;
 use Alto\Image\Driver\DriverInterface;
 use Alto\Image\Driver\Output;
 use Alto\Image\Driver\Plan;
@@ -99,7 +99,7 @@ abstract readonly class AbstractImage
      */
     public function contain(?int $width = null, ?int $height = null, ?float $ratio = null, ?Anchor $gravity = null, ?Scaling $scaling = null, string|int $background = 0x00000000): static
     {
-        return $this->apply((new Resize($width, $height, Fit::Contain, $gravity ?? Anchor::Center, $scaling ?? Scaling::Down, $ratio, \is_string($background) ? Colour::parse($background) : $background))->with(width: $width, height: $height));
+        return $this->apply((new Resize($width, $height, Fit::Contain, $gravity ?? Anchor::Center, $scaling ?? Scaling::Down, $ratio, \is_string($background) ? Color::parse($background) : $background))->with(width: $width, height: $height));
     }
 
     /**
@@ -145,21 +145,21 @@ abstract readonly class AbstractImage
 
     public function extend(int $top = 0, ?int $right = null, ?int $bottom = null, ?int $left = null, string|int $background = 0x00000000): static
     {
-        $colour = \is_string($background) ? Colour::parse($background) : $background;
+        $color = \is_string($background) ? Color::parse($background) : $background;
 
         return $this->apply(null === $right && null === $bottom && null === $left
-            ? Extend::all($top, $colour)
-            : new Extend($top, $right ?? 0, $bottom ?? 0, $left ?? 0, $colour));
+            ? Extend::all($top, $color)
+            : new Extend($top, $right ?? 0, $bottom ?? 0, $left ?? 0, $color));
     }
 
     public function trim(int $threshold = 10, string|int|null $background = null): static
     {
-        return $this->apply(new Trim($threshold, \is_string($background) ? Colour::parse($background) : $background));
+        return $this->apply(new Trim($threshold, \is_string($background) ? Color::parse($background) : $background));
     }
 
     public function rotate(float $degrees, string|int $background = 0x00000000): static
     {
-        return $this->apply(new Rotate($degrees, \is_string($background) ? Colour::parse($background) : $background));
+        return $this->apply(new Rotate($degrees, \is_string($background) ? Color::parse($background) : $background));
     }
 
     public function flipHorizontal(): static
@@ -177,9 +177,9 @@ abstract readonly class AbstractImage
         return $this->apply(new Orient());
     }
 
-    public function flatten(string|int $background = Colour::WHITE): static
+    public function flatten(string|int $background = Color::WHITE): static
     {
-        return $this->apply(new Flatten(\is_string($background) ? Colour::parse($background) : $background));
+        return $this->apply(new Flatten(\is_string($background) ? Color::parse($background) : $background));
     }
 
     public function overlay(string $path, ?Anchor $gravity = null, float $opacity = 1.0, int $margin = 0): static
@@ -217,15 +217,15 @@ abstract readonly class AbstractImage
         return $this->apply(new Pixelate($size));
     }
 
-    public function tint(string|int $colour, float $strength = 1.0): static
+    public function tint(string|int $color, float $strength = 1.0): static
     {
-        return $this->apply(new Tint(\is_string($colour) ? Colour::parse($colour) : $colour, $strength));
+        return $this->apply(new Tint(\is_string($color) ? Color::parse($color) : $color, $strength));
     }
 
     /**
-     * Converts pixels to a named ICC colour profile.
+     * Converts pixels to a named ICC color profile.
      */
-    public function convertColourProfile(string $profile = 'srgb'): static
+    public function convertColorProfile(string $profile = 'srgb'): static
     {
         return $this->apply(new IccConvert($profile));
     }
@@ -291,7 +291,7 @@ abstract readonly class AbstractImage
     }
 
     /**
-     * Preserves EXIF, IPTC, and XMP as well as the colour profile kept by default.
+     * Preserves EXIF, IPTC, and XMP as well as the color profile kept by default.
      */
     public function keepMetadata(): static
     {
@@ -299,11 +299,11 @@ abstract readonly class AbstractImage
     }
 
     /**
-     * Preserves the colour profile while removing private metadata.
+     * Preserves the color profile while removing private metadata.
      */
-    public function keepColourProfile(): static
+    public function keepColorProfile(): static
     {
-        return $this->withMetadata(MetadataPolicy::ColourProfile);
+        return $this->withMetadata(MetadataPolicy::ColorProfile);
     }
 
     /**

@@ -51,10 +51,10 @@ final class HeaderReaderTest extends TestCase
         }
     }
 
-    public function testJpegColourSpacesComeFromTheirComponentCount(): void
+    public function testJpegColorSpacesComeFromTheirComponentCount(): void
     {
-        self::assertSame('gray', HeaderReader::read($this->jpegWithChannels(1), 'grayscale jpeg')->colourSpace);
-        self::assertSame('cmyk', HeaderReader::read($this->jpegWithChannels(4), 'cmyk jpeg')->colourSpace);
+        self::assertSame('gray', HeaderReader::read($this->jpegWithChannels(1), 'grayscale jpeg')->colorSpace);
+        self::assertSame('cmyk', HeaderReader::read($this->jpegWithChannels(4), 'cmyk jpeg')->colorSpace);
     }
 
     public function testItDetectsAnEmbeddedIccProfile(): void

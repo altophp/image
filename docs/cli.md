@@ -32,7 +32,7 @@ $ vendor/bin/image info photo.jpg portrait.png
 ```
 
 The command reports the format, stored dimensions, orientation, alpha channel,
-frame count, colour space, metadata presence, byte size and source signature.
+frame count, color space, metadata presence, byte size and source signature.
 It reports whether metadata exists without printing its contents.
 
 ## `convert`

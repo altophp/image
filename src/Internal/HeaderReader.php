@@ -101,7 +101,7 @@ final class HeaderReader
             self::hasAlpha($format, $head, $info),
             self::frames($format, $head),
             self::orientation($format, $head),
-            self::colourSpace($format, $head, $info),
+            self::colorSpace($format, $head, $info),
             self::icc($format, $head),
             $bytes,
             self::hasMetadata($format, $head),
@@ -360,7 +360,7 @@ final class HeaderReader
         }
 
         return match ($format) {
-            // Colour type 4 is grey plus alpha and 6 is truecolour plus alpha;
+            // Color type 4 is grey plus alpha and 6 is truecolor plus alpha;
             // type 3 is a palette, which carries alpha in a tRNS chunk.
             Format::Png => \in_array(\ord($head[25] ?? "\x00"), [4, 6], true) || str_contains($head, 'tRNS'),
             Format::Gif => str_contains(substr($head, 0, 1024), "\x21\xF9"),
@@ -390,7 +390,7 @@ final class HeaderReader
         };
     }
 
-    private static function colourSpace(Format $format, string $head, mixed $info): string
+    private static function colorSpace(Format $format, string $head, mixed $info): string
     {
         if (Format::Jpeg === $format) {
             return match (\is_array($info) && isset($info['channels']) ? $info['channels'] : 3) {
@@ -401,7 +401,7 @@ final class HeaderReader
         }
 
         if (Format::Png === $format) {
-            // Colour types 0 and 4 are the greyscale ones.
+            // Color types 0 and 4 are the greyscale ones.
             return \in_array(\ord($head[25] ?? "\x02"), [0, 4], true) ? Metadata::GRAY : Metadata::SRGB;
         }
 
