@@ -22,12 +22,13 @@ if (!is_dir($output)) {
     mkdir($output, 0775, true);
 }
 
-Image::open(__DIR__.'/source.png')
+$hero = Image::open(__DIR__.'/source.png')
     ->cover(800, 450)
-    ->webp(80)
-    ->save($output.'/hero.webp');
+    ->webp(80);
 
-printf("%d x %d %s\n", $result->size()->width, $result->size()->height, $result->format()->value);
+$hero->save($output.'/hero.webp');
+
+printf("%d x %d %s\n", $hero->size()->width, $hero->size()->height, $hero->metadata()->format->value);
 ```
 
 Run `php thumbnail.php`. It writes `public/hero.webp` and prints:
