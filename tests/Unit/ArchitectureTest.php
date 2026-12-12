@@ -39,32 +39,38 @@ final class ArchitectureTest extends TestCase
 
         yield 'stores and analyzers work through the seam' => [
             'src/Store',
-            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick'],
+            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick', 'Alto\Image\Driver\Vips'],
             'a store that names a concrete driver stops working the moment somebody writes a third',
         ];
 
         yield 'analyzers are pure functions over bytes' => [
             'src/Analyzer',
-            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick', 'Imagick', 'GdImage'],
+            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick', 'Alto\Image\Driver\Vips', 'Imagick', 'GdImage'],
             'an analyzer receives a decoded buffer and nothing else, which is what makes it '
             . 'testable with no extension installed',
         ];
 
         yield 'the GD driver is not the Imagick driver' => [
             'src/Driver/Gd',
-            ['Alto\Image\Driver\Imagick', 'Imagick'],
+            ['Alto\Image\Driver\Imagick', 'Alto\Image\Driver\Vips', 'Imagick'],
             'two implementations that share code are one implementation with a bug in the middle',
         ];
 
         yield 'the Imagick driver is not the GD driver' => [
             'src/Driver/Imagick',
-            ['Alto\Image\Driver\Gd'],
+            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Vips'],
             'two implementations that share code are one implementation with a bug in the middle',
+        ];
+
+        yield 'the Vips driver is not the GD or Imagick driver' => [
+            'src/Driver/Vips',
+            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick', 'Imagick'],
+            'three implementations that share code are one implementation with two bugs in the middle',
         ];
 
         yield 'internals stay independent from integrations' => [
             'src/Internal',
-            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick', 'Alto\Image\Store', 'Alto\Image\Test'],
+            ['Alto\Image\Driver\Gd', 'Alto\Image\Driver\Imagick', 'Alto\Image\Driver\Vips', 'Alto\Image\Store', 'Alto\Image\Test'],
             'internal implementation may orchestrate driver contracts, but never a concrete integration',
         ];
 
@@ -203,6 +209,7 @@ final class ArchitectureTest extends TestCase
         $integrations = [
             'Analyzer/DominantColors', 'Analyzer/PerceptualHash',
             'Driver/Gd/GdDriver', 'Driver/Imagick/ImagickDriver',
+            'Driver/Vips/VipsDriver',
             'Store/LocalStore', 'Store/FlysystemStore',
         ];
 
@@ -218,7 +225,7 @@ final class ArchitectureTest extends TestCase
 
         self::assertCount(17, $stable, 'The stable surface changed. Review the permanent promises.');
         self::assertCount(31, $extension, 'The extension surface changed. Review the driver and operation contracts.');
-        self::assertCount(6, $integrations, 'The built-in integrations changed.');
+        self::assertCount(7, $integrations, 'The built-in integrations changed.');
         self::assertCount(0, $testing, 'The testing toolkit must remain outside the public source surface.');
         self::assertCount(9, $exceptions, 'The exception hierarchy changed.');
 

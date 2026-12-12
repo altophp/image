@@ -48,15 +48,17 @@ jobs:
           php-version: '8.3'
           # Subtract rather than enumerate: transitive development dependencies
           # may need extensions unrelated to image processing.
-          extensions: :gd, :imagick
+          extensions: :gd, :imagick, :ffi
           coverage: none
 
       - name: Check there is really no image extension
         run: |
           php -r 'echo implode(" ", get_loaded_extensions()), PHP_EOL;'
-          php -r 'if (extension_loaded("gd") || extension_loaded("imagick")) { fwrite(STDERR, "gd or imagick is loaded: this job proves nothing\n"); exit(1); }'
+          php -r 'if (extension_loaded("gd") || extension_loaded("imagick") || extension_loaded("ffi")) { fwrite(STDERR, "gd, imagick, or ffi is loaded: this job proves nothing\n"); exit(1); }'
 
-      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer install --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-ffi
+      - run: |
+          php -r 'require "vendor/autoload.php"; if (\Alto\Image\Driver\Vips\VipsDriver::isAvailable()) { fwrite(STDERR, "vips is still available in bare mode: this job proves nothing\n"); exit(1); }'
       - run: vendor/bin/phpunit tests/Unit
       - run: php bin/image doctor
 
@@ -70,30 +72,45 @@ jobs:
           - php: '8.3'
             drivers: 'gd'
             extensions: 'gd, :imagick'
+            ini-values: memory_limit=512M
           - php: '8.4'
             drivers: 'gd'
             extensions: 'gd, :imagick'
+            ini-values: memory_limit=512M
           - php: '8.4'
             drivers: 'imagick'
             extensions: 'imagick, :gd'
+            ini-values: memory_limit=512M
+          - php: '8.4'
+            drivers: 'vips'
+            extensions: 'ffi, :gd, :imagick'
+            ini-values: memory_limit=512M, ffi.enable=true
           - php: '8.4'
             drivers: 'both'
-            extensions: 'gd, imagick'
+            extensions: 'gd, imagick, ffi'
+            ini-values: memory_limit=512M, ffi.enable=true
           - php: '8.5'
             drivers: 'both'
-            extensions: 'gd, imagick'
+            extensions: 'gd, imagick, ffi'
+            ini-values: memory_limit=512M, ffi.enable=true
           - php: '8.6'
             drivers: 'both'
-            extensions: 'gd, imagick'
+            extensions: 'gd, imagick, ffi'
+            ini-values: memory_limit=512M, ffi.enable=true
     steps:
       - uses: actions/checkout@v5
+
+      - if: matrix.drivers == 'vips' || matrix.drivers == 'both' || matrix.drivers == 'all'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvips42t64
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           extensions: ${{ matrix.extensions }}
           coverage: none
-          ini-values: memory_limit=512M
+          ini-values: ${{ matrix.ini-values }}
 
       - run: composer install --no-interaction --prefer-dist --no-progress
 
@@ -103,7 +120,10 @@ jobs:
       - if: matrix.drivers == 'imagick'
         run: vendor/bin/phpunit tests/Unit
 
-      - if: matrix.drivers != 'imagick'
+      - if: matrix.drivers == 'vips'
+        run: vendor/bin/phpunit tests/Unit tests/Driver/Vips/
+
+      - if: matrix.drivers != 'imagick' && matrix.drivers != 'vips'
         run: vendor/bin/phpunit
 
       - run: php bin/image doctor
@@ -117,9 +137,14 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: gd, imagick
+          extensions: gd, imagick, ffi
           coverage: pcov
           tools: composer
+          ini-values: ffi.enable=true
+
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvips42t64
 
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: composer coverage
