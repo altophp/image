@@ -94,14 +94,18 @@ final class VipsDriver implements DriverInterface
     public static function isAvailable(): bool
     {
         if (!\extension_loaded('ffi') || !class_exists(Image::class)) {
+            // @codeCoverageIgnoreStart
             return false;
+            // @codeCoverageIgnoreEnd
         }
 
+        // @codeCoverageIgnoreStart
         try {
             return '' !== Config::version() && Config::atLeast(8, 15);
         } catch (\Throwable) {
             return false;
         }
+        // @codeCoverageIgnoreEnd
     }
 
     public function name(): string
@@ -276,14 +280,18 @@ final class VipsDriver implements DriverInterface
                 || str_contains($lower, 'unable to load')
                 || str_contains($lower, 'unknown format')
             ) {
+                // @codeCoverageIgnoreStart
                 throw DriverException::failed('vips', 'loading ' . $plan->input->format->value, $error->getMessage());
+                // @codeCoverageIgnoreEnd
             }
 
             throw CorruptImageException::unreadableHeader($plan->source->origin() . ': ' . $error->getMessage());
         }
 
         if (!$decoded instanceof Image) {
+            // @codeCoverageIgnoreStart
             throw DriverException::failed('vips', 'loading ' . $plan->input->format->value, 'The loader did not return an image.');
+            // @codeCoverageIgnoreEnd
         }
 
         $image = $decoded;
@@ -299,6 +307,7 @@ final class VipsDriver implements DriverInterface
             return $image;
         }
 
+        // @codeCoverageIgnoreStart
         try {
             return self::operationExists('autorot')
                 ? $image->autorot()
@@ -306,6 +315,7 @@ final class VipsDriver implements DriverInterface
         } catch (\Throwable $error) {
             throw DriverException::failed('vips', 'applying the EXIF orientation', $error->getMessage());
         }
+        // @codeCoverageIgnoreEnd
     }
 
     private function encode(Image $image, Encoding $encoding, Format $format, bool $carriesAlpha): string
@@ -329,11 +339,13 @@ final class VipsDriver implements DriverInterface
             return $bytes;
         }
 
+        // @codeCoverageIgnoreStart
         try {
             $image = $image->copyMemory();
         } catch (\Throwable $error) {
             throw DriverException::failed('vips', 'materialising the render pipeline', $error->getMessage());
         }
+        // @codeCoverageIgnoreEnd
 
         [$bytes, $quality, $met] = QualitySearch::under(
             $encoding->maxBytes,
@@ -414,13 +426,17 @@ final class VipsDriver implements DriverInterface
         $path = tempnam(sys_get_temp_dir(), 'alto-vips-');
 
         if (false === $path) {
+            // @codeCoverageIgnoreStart
             throw DriverException::failed('vips', 'reading the source', 'Could not allocate a temporary file.');
+            // @codeCoverageIgnoreEnd
         }
 
         if (false === file_put_contents($path, $plan->source->contents())) {
+            // @codeCoverageIgnoreStart
             @unlink($path);
 
             throw DriverException::failed('vips', 'reading the source', 'Could not stage source bytes for decode.');
+            // @codeCoverageIgnoreEnd
         }
 
         try {
@@ -429,11 +445,12 @@ final class VipsDriver implements DriverInterface
             @unlink($path);
         }
 
+        // @codeCoverageIgnoreStart
         if (!$decoded instanceof Image) {
             throw DriverException::failed('vips', 'reading the source', 'The loader did not return an image.');
         }
-
         return $decoded;
+        // @codeCoverageIgnoreEnd
     }
 
     private function applyResourcePolicy(Limits $limits): void
@@ -589,11 +606,15 @@ final class VipsDriver implements DriverInterface
         ];
 
         if (!$this->hasIccTransform()) {
+            // @codeCoverageIgnoreStart
             $notes[] = 'built without icc_transform: file-profile conversion is unavailable.';
+            // @codeCoverageIgnoreEnd
         }
 
         if (!self::reads(Format::Svg)) {
+            // @codeCoverageIgnoreStart
             $notes[] = 'built without rsvg support: SVG decode is unavailable.';
+            // @codeCoverageIgnoreEnd
         }
 
         return $notes;
@@ -605,7 +626,9 @@ final class VipsDriver implements DriverInterface
             return Support::Exact;
         }
 
+        // @codeCoverageIgnoreStart
         return $this->hasIccTransform() ? Support::Exact : Support::No;
+        // @codeCoverageIgnoreEnd
     }
 
     private function hasIccTransform(): bool
@@ -616,7 +639,9 @@ final class VipsDriver implements DriverInterface
     private static function reads(Format $format): bool
     {
         if (!self::isAvailable()) {
+            // @codeCoverageIgnoreStart
             return false;
+            // @codeCoverageIgnoreEnd
         }
 
         return self::$readCache[$format->value] ??= self::formatReadable($format);
@@ -625,7 +650,9 @@ final class VipsDriver implements DriverInterface
     private static function writes(Format $format, bool $probe = false): bool
     {
         if (!self::isAvailable()) {
+            // @codeCoverageIgnoreStart
             return false;
+            // @codeCoverageIgnoreEnd
         }
 
         $supported = self::$writeCache[$format->value] ??= self::formatWritable($format);

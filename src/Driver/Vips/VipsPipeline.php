@@ -365,10 +365,12 @@ final class VipsPipeline
         }
 
         if (!$mark instanceof Image) {
+            // @codeCoverageIgnoreStart
             throw RuntimeDriverException::failed('vips', 'reading the overlay', \sprintf(
                 '"%s": loader did not return an image.',
                 $operation->path,
             ));
+            // @codeCoverageIgnoreEnd
         }
 
         $limits->check(

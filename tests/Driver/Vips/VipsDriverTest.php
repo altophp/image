@@ -14,17 +14,24 @@ declare(strict_types=1);
 namespace Alto\Image\Tests\Driver\Vips;
 
 use Alto\Image\Driver\Encoding;
+use Alto\Image\Driver\Output;
+use Alto\Image\Driver\Plan;
 use Alto\Image\Driver\Support;
 use Alto\Image\Driver\Vips\VipsDriver;
+use Alto\Image\Effort;
+use Alto\Image\Exception\CorruptImageException;
+use Alto\Image\Exception\DriverException;
 use Alto\Image\Exception\LimitExceededException;
 use Alto\Image\Format;
 use Alto\Image\Image;
 use Alto\Image\Limits;
+use Alto\Image\Metadata;
+use Alto\Image\Size;
 use Alto\Image\Source;
 use Alto\Image\Tests\Support\SourceClassTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use Jcupitt\Vips\Image as VipsImage;
+use Jcupitt\Vips\VipsOperation;
 
-#[CoversNothing]
 final class VipsDriverTest extends SourceClassTestCase
 {
     protected const string SUBJECT = VipsDriver::class;
@@ -116,6 +123,148 @@ SVG);
         self::assertSame(Format::Jpeg, Source::bytes($bounded)->metadata()->format);
     }
 
+    public function testCapabilitiesExposeApproximateAndUnsupportedBranches(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $driver = new VipsDriver();
+        $readCache = new \ReflectionProperty(VipsDriver::class, 'readCache');
+        $previousReadCache = $readCache->getValue();
+        self::assertIsArray($previousReadCache);
+        $forced = $previousReadCache;
+        $forced[Format::Png->value] = false;
+        $readCache->setValue(null, $forced);
+
+        self::assertSame(Support::No, $driver->canDecode(Format::Png));
+        $readCache->setValue(null, $previousReadCache);
+
+        self::assertSame(Support::Approximate, $driver->canEncode(
+            new Encoding(Format::Png),
+            new Metadata(new Size(10, 10), Format::Png, frames: 2),
+        ));
+        self::assertSame(Support::Approximate, $driver->canEncode(new Encoding(Format::Jpeg, effort: Effort::Best)));
+        self::assertSame(Support::No, $driver->canEncode(new Encoding(Format::Svg)));
+    }
+
+    public function testProcessRejectsFrameOverflowsBeforeRunningThePipeline(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $driver = new VipsDriver();
+        $source = Source::bytes(self::noisyPng(4, 3));
+        (new \ReflectionProperty(Source::class, 'metadata'))->setValue($source, new Metadata(new Size(4, 3), Format::Png, frames: 2));
+        $output = Output::new();
+        $input = new Metadata(new Size(4, 3), Format::Png, frames: 2);
+        $plan = $this->plan($driver, $source, $input, [$output], [$output->estimate($input)], new Limits(maxFrames: 1));
+
+        $this->expectException(LimitExceededException::class);
+        $driver->process($plan);
+    }
+
+    public function testDecodeBranchesNameMissingLoadersAndCorruptInputs(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $driver = new VipsDriver();
+        $decode = new \ReflectionMethod(VipsDriver::class, 'decode');
+        $loadersFor = new \ReflectionMethod(VipsDriver::class, 'loadersFor');
+        $unsupported = null;
+
+        foreach (Format::cases() as $format) {
+            $loaders = $loadersFor->invoke(null, $format);
+            self::assertIsArray($loaders);
+            [$buffer, $file] = $loaders;
+
+            if (null === $buffer && null === $file) {
+                $unsupported = $format;
+                break;
+            }
+        }
+
+        if (null !== $unsupported) {
+            try {
+                $decode->invoke($driver, $this->plan(
+                    $driver,
+                    Source::bytes(self::noisyPng(3, 2)),
+                    new Metadata(new Size(3, 2), $unsupported),
+                    [Output::new()],
+                    [new Metadata(new Size(3, 2), Format::Png)],
+                    new Limits(),
+                ));
+                self::fail('A format without loaders was accepted.');
+            } catch (DriverException $error) {
+                self::assertStringContainsString('no loader for', $error->getMessage());
+            }
+        }
+
+        try {
+            $decode->invoke($driver, $this->plan(
+                $driver,
+                Source::bytes(self::pngHeader(20, 10)),
+                new Metadata(new Size(20, 10), Format::Png),
+                [Output::new()],
+                [new Metadata(new Size(20, 10), Format::Png)],
+                new Limits(),
+            ));
+            self::fail('Corrupt pixels were accepted.');
+        } catch (CorruptImageException) {
+            self::addToAssertionCount(1);
+        }
+    }
+
+    public function testEncodeAndWriteErrorPathsAreNamed(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $driver = new VipsDriver();
+        $encode = new \ReflectionMethod(VipsDriver::class, 'encode');
+        $write = new \ReflectionMethod(VipsDriver::class, 'write');
+        $image = $this->load(self::noisyPng(20, 16));
+
+        try {
+            $encode->invoke($driver, $image, new Encoding(Format::Png, maxBytes: 16), Format::Png, true);
+            self::fail('An impossible byte ceiling was accepted.');
+        } catch (DriverException $error) {
+            self::assertStringContainsString('encoding within the byte ceiling', $error->getMessage());
+        }
+
+        $this->expectException(DriverException::class);
+        $this->expectExceptionMessage('encoding to svg');
+        $write->invoke($driver, $image, Format::Svg, new Encoding(Format::Svg), 100);
+    }
+
+    public function testPrivateHelpersCoverTemporaryFileAndResourcePolicyPaths(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $driver = new VipsDriver();
+        $output = Output::new();
+        $source = Source::bytes(self::noisyPng(4, 3));
+        $input = new Metadata(new Size(4, 3), Format::Png);
+        $plan = $this->plan($driver, $source, $input, [$output], [$output->estimate($input)], Limits::none());
+
+        try {
+            $this->invokePrivate($driver, 'readThroughTemporaryFile', $plan, 'pngload', ['access' => 'random']);
+            self::fail('The fallback file loader unexpectedly succeeded.');
+        } catch (\Throwable) {
+            self::addToAssertionCount(1);
+        }
+        $this->invokePrivate($driver, 'applyResourcePolicy', Limits::none());
+        $this->invokePrivate($driver, 'optionsFor', Format::Svg, new Encoding(Format::Svg), 80);
+
+        self::assertFalse($this->invokePrivate(VipsDriver::class, 'probeWritable', Format::Svg));
+    }
+
     private function fixture(string $name, string $bytes): string
     {
         $path = $this->directory . '/' . $name;
@@ -145,6 +294,45 @@ SVG);
             . self::chunk('IHDR', $header)
             . self::chunk('IDAT', (string) gzcompress($data, 6))
             . self::chunk('IEND', '');
+    }
+
+    private static function pngHeader(int $width, int $height): string
+    {
+        $ihdr = pack('NN', $width, $height) . "\x08\x02\x00\x00\x00";
+
+        return "\x89PNG\x0D\x0A\x1A\x0A"
+            . pack('N', 13) . 'IHDR' . $ihdr . pack('N', crc32('IHDR' . $ihdr))
+            . pack('N', 0) . 'IEND' . "\xAE\x42\x60\x82";
+    }
+
+    private function load(string $bytes): VipsImage
+    {
+        $loaded = VipsOperation::call('pngload_buffer', null, [$bytes], ['access' => 'random']);
+        self::assertInstanceOf(VipsImage::class, $loaded);
+
+        return $loaded;
+    }
+
+    /**
+     * @param list<\Alto\Image\Driver\Output>   $requests
+     * @param list<\Alto\Image\Metadata> $outputs
+     */
+    private function plan(VipsDriver $driver, Source $source, Metadata $input, array $requests, array $outputs, Limits $limits): Plan
+    {
+        $reflection = new \ReflectionClass(Plan::class);
+        $plan = $reflection->newInstanceWithoutConstructor();
+        $constructor = $reflection->getConstructor();
+        self::assertInstanceOf(\ReflectionMethod::class, $constructor);
+        $constructor->invoke($plan, $driver, $source, $input, $requests, $outputs, $limits, []);
+
+        return $plan;
+    }
+
+    private function invokePrivate(object|string $target, string $method, mixed ...$arguments): mixed
+    {
+        $reflection = new \ReflectionMethod($target, $method);
+
+        return $reflection->invoke(\is_object($target) ? $target : null, ...$arguments);
     }
 
     private static function chunk(string $type, string $data): string
