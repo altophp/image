@@ -272,6 +272,44 @@ final class ImagickDriverTest extends TestCase
         }
     }
 
+    public function testMultiOutputAnimatedAndExceptionCleanupPaths(): void
+    {
+        $driver = new ImagickDriver();
+        $animation = new \Imagick();
+
+        foreach (['red', 'blue'] as $color) {
+            $frame = $this->image(4, 3, $color);
+            $frame->setImageFormat('gif');
+            $animation->addImage($frame);
+        }
+
+        $animation->setImageFormat('gif');
+        $source = Image::open(Source::bytes($animation->getImagesBlob()))->using($driver);
+
+        // Output 0 is static (non-last master consumer) and Output 1 is animated.
+        $outputs = $source->cover(2, 2)->png()
+            ->and($source->cover(4, 3)->encode(Format::Gif))
+            ->bytes();
+
+        self::assertCount(2, $outputs);
+        self::assertSame('2x2', (string) Source::bytes($outputs[0])->metadata()->size);
+        self::assertSame('4x3', (string) Source::bytes($outputs[1])->metadata()->size);
+
+        // Output 0 caches a transformed raster (shared with Output 2), then Output 1 throws.
+        $png = Image::open(Source::bytes($this->image(6, 4)->getImagesBlob()))->using($driver);
+        $shared = $png->cover(3, 2);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('boom');
+
+        $shared->png()
+            ->and($png->escape(static function (): never {
+                throw new \RuntimeException('boom');
+            })->png())
+            ->and($shared->jpeg())
+            ->bytes();
+    }
+
     private function image(int $width, int $height, string $color = 'white'): \Imagick
     {
         $image = new \Imagick();
