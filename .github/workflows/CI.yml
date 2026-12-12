@@ -57,7 +57,8 @@ jobs:
           php -r 'if (extension_loaded("gd") || extension_loaded("imagick") || extension_loaded("ffi")) { fwrite(STDERR, "gd, imagick, or ffi is loaded: this job proves nothing\n"); exit(1); }'
 
       - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: php -r 'require "vendor/autoload.php"; if (\Alto\Image\Driver\Vips\VipsDriver::isAvailable()) { fwrite(STDERR, "vips is still available in bare mode: this job proves nothing\n"); exit(1); }'
+      - run: |
+          php -r 'require "vendor/autoload.php"; if (\Alto\Image\Driver\Vips\VipsDriver::isAvailable()) { fwrite(STDERR, "vips is still available in bare mode: this job proves nothing\n"); exit(1); }'
       - run: vendor/bin/phpunit tests/Unit
       - run: php bin/image doctor
 
