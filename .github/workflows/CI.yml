@@ -26,7 +26,7 @@ jobs:
     name: Static Analysis
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -41,7 +41,7 @@ jobs:
     name: No image extension at all
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -98,7 +98,7 @@ jobs:
             extensions: 'gd, imagick, ffi'
             ini-values: memory_limit=512M, ffi.enable=true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - if: matrix.drivers == 'vips' || matrix.drivers == 'both' || matrix.drivers == 'all'
         run: |
@@ -132,7 +132,7 @@ jobs:
     name: Coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
