@@ -306,6 +306,7 @@ final class ImagickDriverTest extends TestCase
             ->and($png->escape(static function (): never {
                 throw new \RuntimeException('boom');
             })->png())
+            ->and($png->blur()->png())
             ->and($shared->jpeg())
             ->bytes();
     }
