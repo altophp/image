@@ -687,11 +687,11 @@ final class VipsDriver implements DriverInterface
         $writes = [];
 
         foreach (Format::cases() as $format) {
-            if (self::formatReadable($format)) {
+            if (self::reads($format)) {
                 $reads[] = $format;
             }
 
-            if (self::formatWritable($format)) {
+            if (self::writes($format, true)) {
                 $writes[] = $format;
             }
         }
