@@ -208,6 +208,7 @@ $transform = Transform::parse(
 - [Image analysis](docs/analysis.md)
 - [Drivers](docs/drivers.md)
 - [Command line](docs/cli.md)
+- [Benchmark harness](docs/benchmark.md)
 - [Image errors](docs/errors.md)
 
 ## Contributing

@@ -30,6 +30,7 @@ Start with the complete first workflow, then choose pages by task.
 - [Analysis](analysis.md): extract colors and compare images perceptually.
 - [Drivers](drivers.md): choose GD, Imagick, or a third-party implementation.
 - [CLI](cli.md): inspect and convert images from the command line.
+- [Benchmark harness](benchmark.md): compare ALTO, php-vips, ImageMagick CLI, and vips on equivalent workflows.
 
 ## Boundaries
 
