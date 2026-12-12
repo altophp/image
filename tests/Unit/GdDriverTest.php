@@ -228,6 +228,35 @@ final class GdDriverTest extends TestCase
         (new \ReflectionMethod(GdDriver::class, 'judge'))->invoke($driver, ['decoder warning'], $plan);
     }
 
+    public function testDecodesBmpFromFilePath(): void
+    {
+        $driver = new GdDriver();
+        $bmp = Image::open(Source::bytes($this->solidPng(4, 3)))->using($driver)->encode(Format::Bmp)->bytes();
+        $path = sys_get_temp_dir() . '/alto-gd-bmp-' . bin2hex(random_bytes(4)) . '.bmp';
+        file_put_contents($path, $bmp);
+
+        try {
+            $png = Image::open($path)->using($driver)->png()->bytes();
+            self::assertSame('4x3', (string) Source::bytes($png)->metadata()->size);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    /**
+     * @param int<1, max> $width
+     * @param int<1, max> $height
+     */
+    private function solidPng(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        \assert(false !== $image);
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
+    }
+
     private function pngHeader(int $width, int $height): string
     {
         $ihdr = pack('NN', $width, $height) . "\x08\x02\x00\x00\x00";

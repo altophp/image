@@ -160,27 +160,49 @@ final class ImagickDriver implements DriverInterface
      */
     private function processWithinFrameLimit(Plan $plan): array
     {
-        $probe = new \Imagick();
+        if ($plan->input->format->supportsAnimation()) {
+            $probe = new \Imagick();
 
-        try {
-            $probe->pingImageBlob($plan->source->contents());
-            $this->checkFrames($probe, $plan);
-        } catch (\ImagickException $error) {
-            $this->throwReadError($plan, $error);
-        } finally {
-            $probe->clear();
+            try {
+                if (null !== $plan->source->path) {
+                    $probe->pingImage($plan->source->path);
+                } else {
+                    $probe->pingImageBlob($plan->source->contents());
+                }
+                $this->checkFrames($probe, $plan);
+            } catch (\ImagickException $error) {
+                $this->throwReadError($plan, $error);
+            } finally {
+                $probe->clear();
+            }
         }
 
         $master = null;
         $results = [];
+        $transformedCache = [];
 
-        // Give the last rendered output the decoded master. Earlier outputs need
-        // copy-on-write clones because their operations mutate the image.
         $rendering = array_values(array_filter(
             array_keys($plan->requests),
             fn(int $index): bool => !$plan->isPassThrough($index),
         ));
-        $last = end($rendering);
+
+        $groupKeys = [];
+        $firstInGroup = [];
+        $lastInGroup = [];
+
+        foreach ($rendering as $index) {
+            $spec = $plan->requests[$index];
+            $encoding = $spec->encoding->resolve($plan->input->format);
+            $format = $encoding->formatOr($plan->input->format);
+            $key = ($spec->transform->contains(Escape::class) ? 'unique:' . $index : $spec->transform->signature())
+                . ':' . ($format->supportsAnimation() ? 'anim' : 'still');
+            $groupKeys[$index] = $key;
+            $firstInGroup[$key] ??= $index;
+            $lastInGroup[$key] = $index;
+        }
+
+        $lastMasterConsumer = [] === $firstInGroup ? false : max($firstInGroup);
+        $this->pipeline->resetCache();
 
         try {
             foreach (array_keys($plan->requests) as $index) {
@@ -191,62 +213,81 @@ final class ImagickDriver implements DriverInterface
                 }
 
                 $master ??= $this->decode($plan);
-                $results[] = $this->render($plan, $index, $master, $index === $last);
+                $key = $groupKeys[$index];
+                $spec = $plan->requests[$index];
+                $encoding = $spec->encoding->resolve($plan->input->format);
+                $format = $encoding->formatOr($plan->input->format);
+
+                if (!isset($transformedCache[$key])) {
+                    $expected = $plan->outputs[$index];
+                    $isLastMasterConsumer = $index === $lastMasterConsumer;
+                    $image = $isLastMasterConsumer ? $master : clone $master;
+
+                    if ($image->getNumberImages() > 1 && !$format->supportsAnimation()) {
+                        $image->setFirstIterator();
+                        $first = $image->getImage();
+                        if ($image !== $master) {
+                            $image->clear();
+                        }
+                        $image = $first;
+                    }
+
+                    try {
+                        [$transformed] = $this->transform($image, $plan->operations($index), $plan->limits);
+                        $actual = $this->pipeline->size($transformed);
+
+                        if ($spec->transform->isMeasurable() && !$actual->equals($expected->size)) {
+                            // @codeCoverageIgnoreStart
+                            throw DriverException::failed('imagick', 'checking its own work', \sprintf(
+                                'The plan projected %s and the pipeline produced %s for "%s". That is a bug in this driver.',
+                                $expected->size,
+                                $actual,
+                                $spec,
+                            ));
+                            // @codeCoverageIgnoreEnd
+                        }
+
+                        $transformedCache[$key] = $transformed;
+                    } catch (\Throwable $error) {
+                        if ($image !== $master) {
+                            $image->clear();
+                        }
+
+                        throw $error;
+                    }
+                }
+
+                $isLastUse = $index === $lastInGroup[$key];
+                $cached = $transformedCache[$key];
+                $toEncode = $isLastUse ? $cached : clone $cached;
+
+                if ($isLastUse) {
+                    unset($transformedCache[$key]);
+                }
+
+                try {
+                    // Remove alpha only when the projection guarantees that no transparent
+                    // pixels can reach the encoder.
+                    $carriesAlpha = $spec->transform->estimate($plan->input)->hasAlpha;
+                    $results[] = $this->encode($toEncode, $encoding, $format, $carriesAlpha);
+                } finally {
+                    if ($toEncode !== $master) {
+                        $toEncode->clear();
+                    }
+                }
             }
         } finally {
+            $this->pipeline->resetCache();
+
+            foreach ($transformedCache as $cached) {
+                if ($cached !== $master) {
+                    $cached->clear();
+                }
+            }
             $master?->clear();
         }
 
         return $results;
-    }
-
-    private function render(Plan $plan, int $index, \Imagick $master, bool $isLast): string
-    {
-        $spec = $plan->requests[$index];
-        $expected = $plan->outputs[$index];
-        $encoding = $spec->encoding->resolve($plan->input->format);
-        $format = $encoding->formatOr($plan->input->format);
-
-        // Every output but the last works on its own copy, because the pipeline
-        // mutates and the master has to survive for the next one.
-        $image = $isLast ? $master : clone $master;
-
-        try {
-            if ($image->getNumberImages() > 1 && !$format->supportsAnimation()) {
-                $image->setFirstIterator();
-                $first = $image->getImage();
-                $image->clear();
-                $image = $first;
-            }
-
-            [$image] = $this->transform($image, $plan->operations($index), $plan->limits);
-            $actual = $this->pipeline->size($image);
-
-            if ($spec->transform->isMeasurable() && !$actual->equals($expected->size)) {
-                // @codeCoverageIgnoreStart
-                throw DriverException::failed('imagick', 'checking its own work', \sprintf(
-                    'The plan projected %s and the pipeline produced %s for "%s". That is a bug in this driver.',
-                    $expected->size,
-                    $actual,
-                    $spec,
-                ));
-                // @codeCoverageIgnoreEnd
-            }
-
-            // Remove alpha only when the projection guarantees that no transparent
-            // pixels can reach the encoder.
-            $carriesAlpha = $spec->transform->estimate($plan->input)->hasAlpha;
-
-            $bytes = $this->encode($image, $encoding, $format, $carriesAlpha);
-
-            return $bytes;
-        } finally {
-            // The last output was handed the master itself, and process() clears
-            // that one; clearing it here as well would be a double free.
-            if (!$isLast) {
-                $image->clear();
-            }
-        }
     }
 
     private function checkFrames(\Imagick $image, Plan $plan): void
@@ -393,7 +434,11 @@ final class ImagickDriver implements DriverInterface
         }
 
         try {
-            $image->readImageBlob($plan->source->contents(), $plan->source->origin());
+            if (null !== $plan->source->path) {
+                $image->readImage($plan->source->path);
+            } else {
+                $image->readImageBlob($plan->source->contents(), $plan->source->origin());
+            }
         } catch (\ImagickException $error) {
             $image->clear();
 
