@@ -1,6 +1,6 @@
 # Drivers
 
-ALTO Image selects Imagick when it is available, then GD. Override selection for
+ALTO Image selects Imagick when it is available, then Vips, then GD. Override selection for
 one request with `using()`:
 
 ```php
@@ -21,16 +21,17 @@ current machine.
 
 - [GD](drivers/gd.md)
 - [Imagick](drivers/imagick.md)
+- [Vips](drivers/vips.md)
 
-| Feature | GD | Imagick |
-| --- | --- | --- |
-| Raster input and output | Depends on compiled formats | Depends on compiled delegates |
-| Animated input | First frame only | Frame-by-frame for animated output; first frame for static output |
-| Vector input | No | Rasterized at declared size |
-| Metadata preservation | No | Supported where the delegate permits it |
-| ICC profile conversion | No | Requires LCMS |
-| Local operation behavior | Some effects are approximate | Arbitrary-angle rotation may be approximate |
-| Batch execution | One decode per rendered source batch | One decode per rendered source batch |
+| Feature | GD | Imagick | Vips |
+| --- | --- | --- | --- |
+| Raster input and output | Depends on compiled formats | Depends on compiled delegates | Depends on compiled loaders and savers |
+| Animated input | First frame only | Frame-by-frame for animated output; first frame for static output | First frame only |
+| Vector input | No | Rasterized at declared size | Rasterized at declared size when built with rsvg |
+| Metadata preservation | No | Supported where the delegate permits it | Supported where the saver permits it |
+| ICC profile conversion | No | Requires LCMS | Built-in (`srgb`, `gray`, `cmyk`) or `icc_transform` |
+| Local operation behavior | Some effects are approximate | Arbitrary-angle rotation may be approximate | Free-angle rotation, sharpen, adjust, tint may be approximate |
+| Batch execution | One decode per rendered source batch | One decode per rendered source batch | One decode per rendered source batch |
 
 GD first-frame reads and vector rasterization are reported as `Approximate`,
 not silent exact support. Encoding effort and policy options can also vary by

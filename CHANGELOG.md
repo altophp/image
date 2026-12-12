@@ -11,6 +11,7 @@
 - Run on 32-bit PHP builds, such as WebAssembly ones: color constants and parsed colors stay integers. Add `Color::BLACK` and `Color::WHITE`.
 - Decode a shrunk JPEG at the size the plan projected with ImageMagick 7.1.2 and later, and read the file in full when a decoder picks another size.
 - Spell color the American way throughout, as GD, Imagick and CSS do: `Colour` is now `Color`, `convertColourProfile()` and `keepColourProfile()` are `convertColorProfile()` and `keepColorProfile()`, `MetadataPolicy::ColourProfile` is `MetadataPolicy::ColorProfile`, `Metadata::$colourSpace` is `$colorSpace`, and `DominantColors` results carry a `color` key.
+- Add `VipsDriver` (`libvips` via `ext-ffi` and `jcupitt/vips`), auto-detected after Imagick and before GD.
 
 Notable user-visible changes are documented here from the first public release.
 

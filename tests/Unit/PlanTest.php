@@ -21,6 +21,7 @@ use Alto\Image\Driver\Imagick\ImagickDriver;
 use Alto\Image\Driver\Output;
 use Alto\Image\Driver\Plan;
 use Alto\Image\Driver\Support;
+use Alto\Image\Driver\Vips\VipsDriver;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Exception\UnsupportedOperationException;
 use Alto\Image\Format;
@@ -50,9 +51,9 @@ final class PlanTest extends TestCase
         self::assertSame('10x10', (string) $plan->output(0)->size);
         self::assertSame([], $plan->operations(0));
         self::assertFalse($plan->isPassThrough(0));
-        self::assertCount(2, Plan::known());
+        self::assertCount(3, Plan::known());
         self::assertCount(
-            (ImagickDriver::isAvailable() ? 1 : 0) + (GdDriver::isAvailable() ? 1 : 0),
+            (ImagickDriver::isAvailable() ? 1 : 0) + (VipsDriver::isAvailable() ? 1 : 0) + (GdDriver::isAvailable() ? 1 : 0),
             Plan::installed(),
         );
     }

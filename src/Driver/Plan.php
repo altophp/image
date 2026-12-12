@@ -15,6 +15,7 @@ namespace Alto\Image\Driver;
 
 use Alto\Image\Driver\Gd\GdDriver;
 use Alto\Image\Driver\Imagick\ImagickDriver;
+use Alto\Image\Driver\Vips\VipsDriver;
 use Alto\Image\Exception\UnsupportedOperationException;
 use Alto\Image\Format;
 use Alto\Image\Limits;
@@ -206,6 +207,10 @@ final readonly class Plan
             $drivers[] = new ImagickDriver();
         }
 
+        if (VipsDriver::isAvailable()) {
+            $drivers[] = new VipsDriver();
+        }
+
         if (GdDriver::isAvailable()) {
             $drivers[] = new GdDriver();
         }
@@ -220,7 +225,7 @@ final readonly class Plan
      */
     public static function known(): array
     {
-        return [new ImagickDriver(), new GdDriver()];
+        return [new ImagickDriver(), new VipsDriver(), new GdDriver()];
     }
 
     /**
@@ -308,7 +313,7 @@ final readonly class Plan
         // Nothing at all is installed, so the answer is the obvious one.
         if (str_contains($said, 'not installed') && [] === self::installed()) {
             // @codeCoverageIgnoreStart
-            return 'install ext-gd or ext-imagick';
+            return 'install ext-gd, ext-imagick or jcupitt/vips';
             // @codeCoverageIgnoreEnd
         }
 
@@ -334,6 +339,6 @@ final readonly class Plan
             }
         }
 
-        return 'install ext-gd or ext-imagick';
+        return 'install ext-gd, ext-imagick or jcupitt/vips';
     }
 }

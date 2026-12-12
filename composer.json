@@ -36,6 +36,7 @@
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.94",
+        "jcupitt/vips": "^2.6",
         "league/flysystem": "^3.0",
         "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^11.5 || ^12.5"
@@ -46,6 +47,7 @@
     "suggest": {
         "ext-gd": "Bundled with PHP. Enables the GD driver.",
         "ext-imagick": "TIFF, HEIC, CMYK, ICC conversion, SVG rasterization, and shrink-on-load.",
+        "jcupitt/vips": "Enables the Vips driver through PHP FFI and libvips.",
         "league/flysystem": "Enables FlysystemStore, so derivatives can live on S3 or any other adapter."
     },
     "autoload": {
