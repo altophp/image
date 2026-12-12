@@ -53,6 +53,16 @@ use Alto\Image\Size;
 final class GdPipeline
 {
     /**
+     * @var array<string, array{list<float>, list<float>}>
+     */
+    private array $focusScoreCache = [];
+
+    public function resetCache(): void
+    {
+        $this->focusScoreCache = [];
+    }
+
+    /**
      * Walks the list and hands back what it produced, plus what it fudged.
      *
      * The degradations come back as a return value rather than through a
@@ -220,12 +230,22 @@ final class GdPipeline
 
         $width = imagesx($image);
         $height = imagesy($image);
-        $scale = min(1.0, 64 / max($width, $height));
-        $small = Resampler::scale($this->clone($image), max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+        $cacheKey = "{$width}x{$height}:{$focus->value}";
+
+        if (!isset($this->focusScoreCache[$cacheKey])) {
+            $scale = min(1.0, 64 / max($width, $height));
+            $small = Resampler::scale($this->clone($image), max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
+            $this->focusScoreCache[$cacheKey] = [
+                $this->columnScores($small, $focus),
+                $this->rowScores($small, $focus),
+            ];
+        }
+
+        [$colScores, $rowScores] = $this->focusScoreCache[$cacheKey];
 
         return [
-            $this->bestOffset($this->columnScores($small, $focus), $cropWidth, $placement->scaleWidth, $slackX),
-            $this->bestOffset($this->rowScores($small, $focus), $cropHeight, $placement->scaleHeight, $slackY),
+            $this->bestOffset($colScores, $cropWidth, $placement->scaleWidth, $slackX),
+            $this->bestOffset($rowScores, $cropHeight, $placement->scaleHeight, $slackY),
         ];
     }
 

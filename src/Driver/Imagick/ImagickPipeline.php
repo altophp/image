@@ -54,6 +54,16 @@ use Alto\Image\Size;
 final class ImagickPipeline
 {
     /**
+     * @var array<string, array{list<float>, list<float>}>
+     */
+    private array $focusScoreCache = [];
+
+    public function resetCache(): void
+    {
+        $this->focusScoreCache = [];
+    }
+
+    /**
      * Applies the operations and returns the image with any degradation notes.
      *
      * @param list<OperationInterface> $operations
@@ -192,19 +202,30 @@ final class ImagickPipeline
         }
 
         $size = $this->size($image);
-        $small = clone $image;
-        $scale = min(1.0, 64 / max($size->width, $size->height));
-        $small->scaleImage(
-            max(1, (int) round($size->width * $scale)),
-            max(1, (int) round($size->height * $scale)),
-        );
+        $cacheKey = "{$size->width}x{$size->height}:{$focus->value}";
 
-        $lumas = $this->lumaGrid($small);
-        $small->clear();
+        if (!isset($this->focusScoreCache[$cacheKey])) {
+            $small = clone $image;
+            $scale = min(1.0, 64 / max($size->width, $size->height));
+            $small->scaleImage(
+                max(1, (int) round($size->width * $scale)),
+                max(1, (int) round($size->height * $scale)),
+            );
+
+            $lumas = $this->lumaGrid($small);
+            $small->clear();
+
+            $this->focusScoreCache[$cacheKey] = [
+                $this->columnScores($lumas, $focus),
+                $this->rowScores($lumas, $focus),
+            ];
+        }
+
+        [$colScores, $rowScores] = $this->focusScoreCache[$cacheKey];
 
         return [
-            $this->bestOffset($this->columnScores($lumas, $focus), $cropWidth, $placement->scaleWidth, $slackX),
-            $this->bestOffset($this->rowScores($lumas, $focus), $cropHeight, $placement->scaleHeight, $slackY),
+            $this->bestOffset($colScores, $cropWidth, $placement->scaleWidth, $slackX),
+            $this->bestOffset($rowScores, $cropHeight, $placement->scaleHeight, $slackY),
         ];
     }
 

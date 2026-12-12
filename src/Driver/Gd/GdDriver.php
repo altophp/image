@@ -159,53 +159,78 @@ final class GdDriver implements DriverInterface
     {
         $master = null;
         $results = [];
+        $transformedCache = [];
 
-        // Give the last rendered output the decoded master. Earlier outputs need
-        // private copies because operations mutate their raster.
         $rendering = array_values(array_filter(
             array_keys($plan->requests),
             fn(int $index): bool => !$plan->isPassThrough($index),
         ));
-        $last = end($rendering);
 
-        foreach (array_keys($plan->requests) as $index) {
-            if ($plan->isPassThrough($index)) {
-                $results[] = $plan->source->contents();
+        $groupKeys = [];
+        $firstInGroup = [];
 
-                continue;
+        foreach ($rendering as $index) {
+            $spec = $plan->requests[$index];
+            $key = $spec->transform->contains(Escape::class) ? 'unique:' . $index : $spec->transform->signature();
+            $groupKeys[$index] = $key;
+
+            if (!isset($firstInGroup[$key])) {
+                $firstInGroup[$key] = $index;
             }
+        }
 
-            // Decode on the first output that needs pixels and reuse the result.
-            $master ??= $this->decode($plan);
+        $lastMasterConsumer = [] === $firstInGroup ? false : max($firstInGroup);
+        $this->pipeline->resetCache();
 
-            $results[] = $this->render($plan, $index, $master, $index === $last);
+        try {
+            foreach (array_keys($plan->requests) as $index) {
+                if ($plan->isPassThrough($index)) {
+                    $results[] = $plan->source->contents();
+
+                    continue;
+                }
+
+                // Decode on the first output that needs pixels and reuse the result.
+                $master ??= $this->decode($plan);
+                $key = $groupKeys[$index];
+
+                if (!isset($transformedCache[$key])) {
+                    $spec = $plan->requests[$index];
+                    $expected = $plan->outputs[$index];
+
+                    // The pipeline preserves the shared master until an operation either
+                    // detaches into a new raster or genuinely needs a private copy.
+                    [$image] = $this->pipeline->run($master, $plan->operations($index), $index !== $lastMasterConsumer, $plan->limits);
+
+                    $actual = new Size(imagesx($image), imagesy($image));
+
+                    // Enforce the projected size at runtime to prevent silent layout drift.
+                    if ($spec->transform->isMeasurable() && !$actual->equals($expected->size)) {
+                        // @codeCoverageIgnoreStart
+                        throw DriverException::failed('gd', 'checking its own work', \sprintf(
+                            'The plan projected %s and the pipeline produced %s for "%s". That is a bug in this driver.',
+                            $expected->size,
+                            $actual,
+                            $spec,
+                        ));
+                        // @codeCoverageIgnoreEnd
+                    }
+
+                    $transformedCache[$key] = $image;
+                }
+
+                $results[] = $this->encodeOutput($plan, $index, $transformedCache[$key]);
+            }
+        } finally {
+            $this->pipeline->resetCache();
         }
 
         return $results;
     }
 
-    private function render(Plan $plan, int $index, \GdImage $master, bool $isLast): string
+    private function encodeOutput(Plan $plan, int $index, \GdImage $image): string
     {
         $spec = $plan->requests[$index];
-        $expected = $plan->outputs[$index];
-
-        // The pipeline preserves the shared master until an operation either
-        // detaches into a new raster or genuinely needs a private copy.
-        [$image] = $this->pipeline->run($master, $plan->operations($index), !$isLast, $plan->limits);
-
-        $actual = new Size(imagesx($image), imagesy($image));
-
-        // Enforce the projected size at runtime to prevent silent layout drift.
-        if ($spec->transform->isMeasurable() && !$actual->equals($expected->size)) {
-            // @codeCoverageIgnoreStart
-            throw DriverException::failed('gd', 'checking its own work', \sprintf(
-                'The plan projected %s and the pipeline produced %s for "%s". That is a bug in this driver.',
-                $expected->size,
-                $actual,
-                $spec,
-            ));
-            // @codeCoverageIgnoreEnd
-        }
 
         // The projection determines whether transparent pixels can reach the
         // encoder, avoiding an unnecessary alpha channel or flattening pass.
@@ -216,19 +241,34 @@ final class GdDriver implements DriverInterface
         }
 
         $encoding = $spec->encoding->resolve($plan->input->format);
-        $bytes = $this->encode(
+
+        return $this->encode(
             $image,
             $encoding,
             $encoding->formatOr($plan->input->format),
             $carriesAlpha,
         );
-
-        return $bytes;
     }
 
     private function decode(Plan $plan): \GdImage
     {
-        [$image, $warnings] = $this->quietly(fn(): \GdImage|false => imagecreatefromstring($plan->source->contents()));
+        $path = $plan->source->path;
+
+        [$image, $warnings] = $this->quietly(static function () use ($plan, $path): \GdImage|false {
+            if (null === $path) {
+                return imagecreatefromstring($plan->source->contents());
+            }
+
+            return match ($plan->input->format) {
+                Format::Jpeg => imagecreatefromjpeg($path),
+                Format::Png => imagecreatefrompng($path),
+                Format::Webp => imagecreatefromwebp($path),
+                Format::Avif => imagecreatefromavif($path),
+                Format::Gif => imagecreatefromgif($path),
+                Format::Bmp => imagecreatefrombmp($path),
+                default => imagecreatefromstring($plan->source->contents()),
+            };
+        });
 
         if (false === $image) {
             throw CorruptImageException::unreadableHeader($plan->source->origin());

@@ -12,6 +12,7 @@
 - Decode a shrunk JPEG at the size the plan projected with ImageMagick 7.1.2 and later, and read the file in full when a decoder picks another size.
 - Spell color the American way throughout, as GD, Imagick and CSS do: `Colour` is now `Color`, `convertColourProfile()` and `keepColourProfile()` are `convertColorProfile()` and `keepColorProfile()`, `MetadataPolicy::ColourProfile` is `MetadataPolicy::ColorProfile`, `Metadata::$colourSpace` is `$colorSpace`, and `DominantColors` results carry a `color` key.
 - Add `VipsDriver` (`libvips` via `ext-ffi` and `jcupitt/vips`), auto-detected after Imagick and before GD.
+- Reuse transformed rasters, focus scores, and file-path reads across `ImageSet` outputs in the GD and Imagick drivers, and skip redundant frame probing for non-animated formats.
 
 Notable user-visible changes are documented here from the first public release.
 
