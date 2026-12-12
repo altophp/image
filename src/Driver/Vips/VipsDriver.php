@@ -26,6 +26,8 @@ use Alto\Image\Exception\LimitExceededException;
 use Alto\Image\Exception\UnmeasurableException;
 use Alto\Image\Format;
 use Alto\Image\Internal\QualitySearch;
+use Alto\Image\Limits;
+use Alto\Image\Metadata;
 use Alto\Image\MetadataPolicy;
 use Alto\Image\Operation\Adjust;
 use Alto\Image\Operation\Blur;
@@ -46,6 +48,7 @@ use Alto\Image\Operation\Rotate;
 use Alto\Image\Operation\Sharpen;
 use Alto\Image\Operation\Tint;
 use Alto\Image\Operation\Trim;
+use Alto\Image\Size;
 use Jcupitt\Vips\Config;
 use Jcupitt\Vips\ForeignKeep;
 use Jcupitt\Vips\Image;
@@ -76,6 +79,13 @@ final class VipsDriver implements DriverInterface
      */
     private static array $writeCache = [];
 
+    /**
+     * @var array<string, bool>
+     */
+    private static array $writeProbed = [];
+
+    private static ?int $cacheMaxMem = null;
+
     public function __construct()
     {
         $this->pipeline = new VipsPipeline();
@@ -88,7 +98,7 @@ final class VipsDriver implements DriverInterface
         }
 
         try {
-            return '' !== Config::version();
+            return '' !== Config::version() && Config::atLeast(8, 15);
         } catch (\Throwable) {
             return false;
         }
@@ -149,7 +159,7 @@ final class VipsDriver implements DriverInterface
     {
         $format = $encoding->format;
 
-        if (null !== $format && !self::writes($format)) {
+        if (null !== $format && !self::writes($format, true)) {
             return Support::No;
         }
 
@@ -238,13 +248,50 @@ final class VipsDriver implements DriverInterface
 
     private function decode(Plan $plan): Image
     {
+        $this->applyResourcePolicy($plan->limits);
+
+        [$bufferLoader, $fileLoader] = self::loadersFor($plan->input->format);
+        $options = ['access' => 'random'];
+
+        if (null === $bufferLoader && null === $fileLoader) {
+            throw new DriverException(\sprintf(
+                "This libvips has no loader for %s.\n"
+                . "  Run vendor/bin/image doctor for the available formats.",
+                $plan->input->format->value,
+            ));
+        }
+
         try {
-            $image = null !== $plan->source->path
-                ? Image::newFromFile($plan->source->path, ['access' => 'random'])
-                : Image::newFromBuffer($plan->source->contents(), '', ['access' => 'random']);
+            if (null !== $bufferLoader) {
+                $decoded = VipsOperation::call($bufferLoader, null, [$plan->source->contents()], $options);
+            } else {
+                $decoded = $this->readThroughTemporaryFile($plan, (string) $fileLoader, $options);
+            }
         } catch (\Throwable $error) {
+            $lower = strtolower($error->getMessage());
+
+            if (str_contains($lower, 'operation not found')
+                || str_contains($lower, 'no loader')
+                || str_contains($lower, 'not supported')
+                || str_contains($lower, 'unable to load')
+                || str_contains($lower, 'unknown format')
+            ) {
+                throw DriverException::failed('vips', 'loading ' . $plan->input->format->value, $error->getMessage());
+            }
+
             throw CorruptImageException::unreadableHeader($plan->source->origin() . ': ' . $error->getMessage());
         }
+
+        if (!$decoded instanceof Image) {
+            throw DriverException::failed('vips', 'loading ' . $plan->input->format->value, 'The loader did not return an image.');
+        }
+
+        $image = $decoded;
+
+        $plan->limits->check(
+            new Metadata(new Size($image->width, $image->height), $plan->input->format, $image->hasAlpha()),
+            $plan->source->origin() . ' decoded raster',
+        );
 
         $orientation = $plan->source->metadata()->orientation;
 
@@ -263,8 +310,12 @@ final class VipsDriver implements DriverInterface
 
     private function encode(Image $image, Encoding $encoding, Format $format, bool $carriesAlpha): string
     {
+        if ($image->hasAlpha() && (!$format->supportsAlpha() || !$carriesAlpha)) {
+            $image = $this->pipeline->flatten($image, Color::WHITE);
+        }
+
         if (null === $encoding->maxBytes || !$format->isLossy() || $encoding->lossless) {
-            $bytes = $this->write($image, $format, $encoding, $encoding->qualityFor($format), $carriesAlpha);
+            $bytes = $this->write($image, $format, $encoding, $encoding->qualityFor($format));
 
             if (null !== $encoding->maxBytes && \strlen($bytes) > $encoding->maxBytes) {
                 throw DriverException::failed('vips', 'encoding within the byte ceiling', \sprintf(
@@ -278,10 +329,16 @@ final class VipsDriver implements DriverInterface
             return $bytes;
         }
 
+        try {
+            $image = $image->copyMemory();
+        } catch (\Throwable $error) {
+            throw DriverException::failed('vips', 'materialising the render pipeline', $error->getMessage());
+        }
+
         [$bytes, $quality, $met] = QualitySearch::under(
             $encoding->maxBytes,
             $encoding->qualityFor($format),
-            fn(int $q): string => $this->write($image, $format, $encoding, $q, $carriesAlpha),
+            fn(int $q): string => $this->write($image, $format, $encoding, $q),
         );
 
         if (!$met) {
@@ -297,14 +354,8 @@ final class VipsDriver implements DriverInterface
         return $bytes;
     }
 
-    private function write(Image $image, Format $format, Encoding $encoding, int $quality, bool $carriesAlpha): string
+    private function write(Image $image, Format $format, Encoding $encoding, int $quality): string
     {
-        if (!$format->supportsAlpha() && $image->hasAlpha()) {
-            $image = $this->pipeline->flatten($image, Color::WHITE);
-        } elseif (!$carriesAlpha && $image->hasAlpha()) {
-            $image = $this->pipeline->flatten($image, Color::WHITE);
-        }
-
         try {
             $bytes = $image->writeToBuffer(
                 self::suffix($format),
@@ -321,6 +372,83 @@ final class VipsDriver implements DriverInterface
         }
 
         return $bytes;
+    }
+
+    /**
+     * @return array{?string, ?string}
+     */
+    private static function loadersFor(Format $format): array
+    {
+        [$buffer, $file] = match ($format) {
+            Format::Jpeg => ['jpegload_buffer', 'jpegload'],
+            Format::Png => ['pngload_buffer', 'pngload'],
+            Format::Webp => ['webpload_buffer', 'webpload'],
+            Format::Avif, Format::Heic => ['heifload_buffer', 'heifload'],
+            Format::Tiff => ['tiffload_buffer', 'tiffload'],
+            Format::Gif => ['gifload_buffer', 'gifload'],
+            Format::Bmp => ['bmpload_buffer', 'bmpload'],
+            Format::Svg => ['svgload_buffer', 'svgload'],
+            Format::Jxl => ['jxlload_buffer', 'jxlload'],
+        };
+
+        return [
+            self::operationExists($buffer) ? $buffer : null,
+            self::operationExists($file) ? $file : null,
+        ];
+    }
+
+    /**
+     * libvips parses "[...]" as inline loader options. Append [] to force
+     * option-neutral parsing for trusted filesystem paths.
+     */
+    private function neutralizePath(string $path): string
+    {
+        return $path . '[]';
+    }
+
+    /**
+     * @param array<string, string> $options
+     */
+    private function readThroughTemporaryFile(Plan $plan, string $loader, array $options): Image
+    {
+        $path = tempnam(sys_get_temp_dir(), 'alto-vips-');
+
+        if (false === $path) {
+            throw DriverException::failed('vips', 'reading the source', 'Could not allocate a temporary file.');
+        }
+
+        if (false === file_put_contents($path, $plan->source->contents())) {
+            @unlink($path);
+
+            throw DriverException::failed('vips', 'reading the source', 'Could not stage source bytes for decode.');
+        }
+
+        try {
+            $decoded = VipsOperation::call($loader, null, [$this->neutralizePath($path)], $options);
+        } finally {
+            @unlink($path);
+        }
+
+        if (!$decoded instanceof Image) {
+            throw DriverException::failed('vips', 'reading the source', 'The loader did not return an image.');
+        }
+
+        return $decoded;
+    }
+
+    private function applyResourcePolicy(Limits $limits): void
+    {
+        $pixels = $limits->maxPixels > intdiv(\PHP_INT_MAX, 8)
+            ? \PHP_INT_MAX
+            : $limits->maxPixels * 8;
+        $target = min(512 * 1024 * 1024, max(64 * 1024 * 1024, $pixels));
+
+        if (self::$cacheMaxMem === $target) {
+            return;
+        }
+
+        Config::cacheSetMaxMem($target);
+        self::$cacheMaxMem = $target;
     }
 
     /**
@@ -494,13 +622,23 @@ final class VipsDriver implements DriverInterface
         return self::$readCache[$format->value] ??= self::formatReadable($format);
     }
 
-    private static function writes(Format $format): bool
+    private static function writes(Format $format, bool $probe = false): bool
     {
         if (!self::isAvailable()) {
             return false;
         }
 
-        return self::$writeCache[$format->value] ??= self::formatWritable($format);
+        $supported = self::$writeCache[$format->value] ??= self::formatWritable($format);
+
+        if ($probe
+            && !isset(self::$writeProbed[$format->value])
+            && \in_array($format, [Format::Avif, Format::Heic, Format::Bmp], true)
+        ) {
+            $supported = self::$writeCache[$format->value] = self::probeWritable($format);
+            self::$writeProbed[$format->value] = true;
+        }
+
+        return $supported;
     }
 
     /**
@@ -543,7 +681,7 @@ final class VipsDriver implements DriverInterface
             Format::Avif, Format::Heic => self::operationExists('heifload') || self::operationExists('heifload_buffer'),
             Format::Tiff => self::operationExists('tiffload') || self::operationExists('tiffload_buffer'),
             Format::Gif => self::operationExists('gifload') || self::operationExists('gifload_buffer'),
-            Format::Bmp => self::operationExists('bmpload') || self::operationExists('magickload'),
+            Format::Bmp => self::operationExists('bmpload') || self::operationExists('bmpload_buffer'),
             Format::Svg => self::operationExists('svgload') || self::operationExists('svgload_buffer'),
             Format::Jxl => self::operationExists('jxlload') || self::operationExists('jxlload_buffer'),
         };
@@ -558,13 +696,16 @@ final class VipsDriver implements DriverInterface
             Format::Avif, Format::Heic => self::operationExists('heifsave_buffer') || self::operationExists('heifsave'),
             Format::Tiff => self::operationExists('tiffsave_buffer') || self::operationExists('tiffsave'),
             Format::Gif => self::operationExists('gifsave_buffer') || self::operationExists('gifsave'),
-            Format::Bmp => self::operationExists('bmpsave_buffer') || self::operationExists('magicksave_buffer') || self::canSave(self::suffix($format)),
+            Format::Bmp => self::operationExists('bmpsave_buffer')
+                || self::operationExists('bmpsave')
+                || self::operationExists('magicksave_buffer')
+                || self::operationExists('magicksave'),
             Format::Jxl => self::operationExists('jxlsave_buffer') || self::operationExists('jxlsave'),
             Format::Svg => false,
         };
     }
 
-    private static function canSave(string $suffix): bool
+    private static function probeWritable(Format $format): bool
     {
         if (!self::isAvailable()) {
             // @codeCoverageIgnoreStart
@@ -572,8 +713,14 @@ final class VipsDriver implements DriverInterface
             // @codeCoverageIgnoreEnd
         }
 
+        $options = match ($format) {
+            Format::Avif => ['compression' => 'av1'],
+            Format::Heic => ['compression' => 'hevc'],
+            default => [],
+        };
+
         try {
-            Image::black(1, 1)->writeToBuffer($suffix);
+            Image::black(1, 1)->writeToBuffer(self::suffix($format), $options);
 
             return true;
         } catch (\Throwable) {

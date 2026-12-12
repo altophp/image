@@ -12,6 +12,11 @@ $ composer require jcupitt/vips
 $ vendor/bin/image doctor
 ```
 
+On FPM and other non-CLI SAPIs, `ffi.enable=true` (or `ffi.enable=preload` with
+`opcache.preload`) must be configured for php-vips to initialize. Treat this as
+a security-sensitive setting: only preload trusted code and keep the allowed FFI
+surface minimal for worker processes.
+
 Format support depends on the installed `libvips` build and its compiled loaders and savers.
 
 ## Capabilities
@@ -34,6 +39,7 @@ Use `vendor/bin/image doctor` to inspect the current machine.
 - Animated input is decoded as a single frame.
 - SVG is rasterized at its declared size when built with `rsvg` support.
 - Free-angle rotation can differ by one or two edge pixels.
+- Runtime support requires libvips 8.15 or newer.
 - `ext-ffi` parses libvips headers on PHP process startup unless preloaded, so cold CLI/FPM requests pay an initialization cost.
 
 ## Usage

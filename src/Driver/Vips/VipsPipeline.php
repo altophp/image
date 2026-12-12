@@ -43,6 +43,7 @@ use Alto\Image\Operation\Solvable;
 use Alto\Image\Operation\Tint;
 use Alto\Image\Operation\Trim;
 use Alto\Image\Size;
+use Alto\Image\Source;
 use Jcupitt\Vips\BlendMode;
 use Jcupitt\Vips\Direction;
 use Jcupitt\Vips\Image;
@@ -85,7 +86,7 @@ final class VipsPipeline
                 $operation instanceof Flip => [$this->flip($image, $operation), null],
                 $operation instanceof Orient => [$image, null],
                 $operation instanceof Flatten => [$this->flatten($image, $operation->background), null],
-                $operation instanceof Overlay => [$this->overlay($image, $operation), null],
+                $operation instanceof Overlay => [$this->overlay($image, $operation, $limits), null],
                 $operation instanceof Blur => [$this->blur($image, $operation), null],
                 $operation instanceof Sharpen => $this->sharpen($image, $operation),
                 $operation instanceof Adjust => $this->adjust($image, $operation),
@@ -320,10 +321,41 @@ final class VipsPipeline
         return $image->flip($operation->vertical ? Direction::VERTICAL : Direction::HORIZONTAL);
     }
 
-    private function overlay(Image $image, Overlay $operation): Image
+    private function overlay(Image $image, Overlay $operation, Limits $limits): Image
     {
+        if (str_contains($operation->path, '://')) {
+            throw RuntimeDriverException::failed('vips', 'reading the overlay', \sprintf(
+                '"%s" is not a local file path.',
+                $operation->path,
+            ));
+        }
+
+        $path = $this->overlayPath($operation->path);
+
+        if (!is_file($path) || !is_readable($path)) {
+            throw RuntimeDriverException::failed('vips', 'reading the overlay', \sprintf(
+                '"%s" is not a readable file.',
+                $operation->path,
+            ));
+        }
+
+        $source = Source::file($path);
+        $metadata = $source->metadata($limits->maxBytes);
+        $limits->check($metadata, $operation->path);
+        $loader = match ($metadata->format) {
+            Format::Jpeg => 'jpegload_buffer',
+            Format::Png => 'pngload_buffer',
+            Format::Webp => 'webpload_buffer',
+            Format::Avif, Format::Heic => 'heifload_buffer',
+            Format::Tiff => 'tiffload_buffer',
+            Format::Gif => 'gifload_buffer',
+            Format::Bmp => 'bmpload_buffer',
+            Format::Svg => 'svgload_buffer',
+            Format::Jxl => 'jxlload_buffer',
+        };
+
         try {
-            $mark = Image::newFromFile($operation->path, ['access' => 'random']);
+            $mark = VipsOperation::call($loader, null, [$source->contents()], ['access' => 'random']);
         } catch (\Throwable $error) {
             throw RuntimeDriverException::failed('vips', 'reading the overlay', \sprintf(
                 '"%s": %s',
@@ -331,6 +363,18 @@ final class VipsPipeline
                 $error->getMessage(),
             ));
         }
+
+        if (!$mark instanceof Image) {
+            throw RuntimeDriverException::failed('vips', 'reading the overlay', \sprintf(
+                '"%s": loader did not return an image.',
+                $operation->path,
+            ));
+        }
+
+        $limits->check(
+            new Metadata(new Size($mark->width, $mark->height), $metadata->format, $mark->hasAlpha()),
+            $operation->path,
+        );
 
         if (1.0 !== $operation->opacity) {
             $mark = $this->applyOpacity($mark, $operation->opacity);
@@ -347,6 +391,19 @@ final class VipsPipeline
             'x' => $x + $operation->margin,
             'y' => $y + $operation->margin,
         ]);
+    }
+
+    private function overlayPath(string $path): string
+    {
+        if (is_file($path)) {
+            return $path;
+        }
+
+        if (1 !== preg_match('/^(.+)\[[^\]]*]$/', $path, $parts)) {
+            return $path;
+        }
+
+        return is_file($parts[1]) ? $parts[1] : $path;
     }
 
     private function blur(Image $image, Blur $operation): Image
