@@ -252,14 +252,19 @@ final class VipsPipeline
 
     private function trim(Image $image, Trim $operation): Image
     {
-        $options = ['threshold' => (float) $operation->threshold];
+        $background = null === $operation->background
+            ? $image->getpoint(0, 0)
+            : $this->backgroundForCompose($image, $operation->background);
 
-        if (null !== $operation->background) {
-            $options['background'] = $this->backgroundForCompose($image, $operation->background);
-        }
+        // Compare alpha as a channel instead of letting find_trim flatten the image.
+        // Crop the original below to preserve its color interpretation.
+        $bands = $image->hasAlpha() ? $image->copy(['interpretation' => Interpretation::MULTIBAND]) : $image;
 
         /** @var array{left:int, top:int, width:int, height:int} $box */
-        $box = VipsOperation::call('find_trim', $image, [], $options);
+        $box = VipsOperation::call('find_trim', $bands, [], [
+            'threshold' => (float) $operation->threshold,
+            'background' => $background,
+        ]);
 
         if (($box['width'] ?? 0) < 1 || ($box['height'] ?? 0) < 1) {
             return $image;
