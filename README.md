@@ -42,6 +42,8 @@ no image extension. Rendering uses GD or Imagick.
 - Preserve ICC profiles or convert pixels to another color space with Imagick.
 - Transform animated images frame by frame with Imagick.
 - Produce several sizes and formats from one source decode.
+- Use [`render()`](docs/formats.md#inspect-a-rendered-image) to inspect the encoded
+  bytes, final dimensions, driver, elapsed time and approximations for each output.
 - Read files, encoded bytes and streams. Write files or storage backends.
 - Encode common raster formats supported by the selected driver. Controls
   include quality, effort, byte limits, progressive output and lossless output.

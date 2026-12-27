@@ -23,6 +23,7 @@ use Alto\Image\Fit;
 use Alto\Image\Focus;
 use Alto\Image\Format;
 use Alto\Image\Image;
+use Alto\Image\ImageSet;
 use Alto\Image\Limits;
 use Alto\Image\MetadataPolicy;
 use Alto\Image\Operation\Rotate;
@@ -283,7 +284,10 @@ abstract class DriverTestCase extends TestCase
                 ->transformedBy(Transform::parse('inside=120x120|' . $transform))
                 ->png();
 
-            self::assertImageSize($image->bytes(), $image->size());
+            $result = $image->render();
+            self::assertImageSize($result->bytes, $image->size());
+            self::assertFalse($result->isExact(), $transform);
+            self::assertNotEmpty($result->degradations);
             ++$checked;
         }
 
@@ -291,6 +295,31 @@ abstract class DriverTestCase extends TestCase
     }
 
     // ------------------------------------------------------------------ batching
+
+    public function testRenderKeepsDiagnosticsWithTheRightOutput(): void
+    {
+        $driver = $this->driver();
+        $image = Image::open(self::corpus()->path('bordered.png'))->using($driver);
+        $edited = $image->blur(3)->rotate(17)->tint('#ff0000');
+        $set = ImageSet::of($edited->png(), $image->keepMetadata(), $image->trim(4), $edited->jpeg());
+
+        [$first, $copy, $trimmed, $last] = $set->render();
+
+        self::assertSame(Format::Png, $first->format());
+        self::assertSame(Format::Jpeg, $last->format());
+        self::assertFalse($first->isExact());
+        self::assertSame($first->degradations, $last->degradations);
+        self::assertFalse($first->copied);
+        self::assertTrue($copy->copied);
+        self::assertTrue($copy->isExact());
+        self::assertSame($image->source()->contents(), $copy->bytes);
+        self::assertTrue($trimmed->isExact());
+        self::assertFalse($trimmed->copied);
+        self::assertSame('220x140', (string) $trimmed->size());
+        self::assertSame($driver->name(), $trimmed->driver);
+        self::assertSame($trimmed->length(), $trimmed->metadata->bytes);
+        self::assertGreaterThanOrEqual($first->duration, $last->duration);
+    }
 
     /**
      * One source, N outputs, one call, N results in order.
@@ -443,11 +472,12 @@ abstract class DriverTestCase extends TestCase
             ->using($this->driver())
             ->trim(4)
             ->png()
-            ->bytes();
+            ->render();
 
         // The picture inside the white border runs from (40, 30) to (259, 169).
-        self::assertSame(220, Source::bytes($result)->metadata()->size->width, 'Trim did not find the left and right edges.');
-        self::assertSame(140, Source::bytes($result)->metadata()->size->height, 'Trim did not find the top and bottom edges.');
+        self::assertSame(220, $result->size()->width, 'Trim did not find the left and right edges.');
+        self::assertSame(140, $result->size()->height, 'Trim did not find the top and bottom edges.');
+        self::assertEquals(Source::bytes($result->bytes)->metadata()->size, $result->size());
     }
 
     public function testExtendAddsExactlyWhatItWasAskedFor(): void

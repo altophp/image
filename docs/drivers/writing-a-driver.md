@@ -26,8 +26,8 @@ embedded ICC profile.
 ## Process a plan
 
 Decode the source once and copy the decoded master for each output before
-applying mutating operations. Return one result per requested output in the
-plan's order.
+applying mutating operations. Return one encoded string per output in the
+order of the requests.
 
 ALTO Image handles these concerns before the driver runs:
 
@@ -45,8 +45,21 @@ Solve after preceding operations, because rotation or trimming may change the
 current dimensions.
 
 Use `$plan->isPassThrough($index)` to identify an output that should reuse the
-source bytes. Validate each encoded output against `$plan->output($index)` and
-throw a `DriverException` if the result violates the projected contract.
+source bytes. For measurable transforms, validate each encoded size against
+`$plan->output($index)->size` and throw a `DriverException` on a mismatch.
+When the size depends on pixels, report the actual raster dimensions.
+
+When the caller uses `render()`, the plan supplies an optional callback.
+After encoding each output, call
+`$plan->onOutput?->__invoke($index, $metadata, $notes, $copied)`. Pass the
+measured output metadata, an array of diagnostic strings keyed by the
+zero-based operation index, and a boolean indicating whether the driver
+copied the source bytes unchanged. A runtime note replaces the prediction
+for that operation. Keep returning the encoded strings from `process()`.
+
+Without a callback report, ALTO uses the projected metadata or reads the
+encoded header for an unpredictable size. It retains the negotiated
+approximations, reports the batch duration and defaults `copied` to false.
 
 ## Test the driver
 

@@ -74,6 +74,10 @@ writes one caller-selected path, and `store()` uses a derivative store.
 `bytes()` and `dataUri()` are in-memory conveniences. Pixel decoding remains
 deferred until a terminal method or analyzer needs it.
 
+When `trim()` or `escape()` makes the size unpredictable,
+[`$image->render()->size()`](formats.md#inspect-a-rendered-image) gives you
+the dimensions after processing the pixels.
+
 ## Custom operations
 
 An executable operation implements `OperationInterface`. A portable operation

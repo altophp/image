@@ -110,3 +110,31 @@ options. The request remains immutable when one of these settings changes.
 An encoding byte ceiling is a hard limit: the driver throws if it cannot meet
 it. Lossy formats may reduce quality; lossless output and formats such as PNG
 are encoded once and checked without discarding image information.
+
+## Inspect a rendered image
+
+Use `bytes()` for an encoded string. Use `render()` when you also need the
+final dimensions or driver diagnostics. For example, trimming a border
+requires reading the pixels to find its width.
+
+```php
+use Alto\Image\Image;
+
+$result = Image::open('photo.jpg')->trim()->webp(80)->render();
+
+echo $result->size().' '.$result->format()->value.' '.$result->length()." bytes\n";
+
+foreach ($result->degradations as $note) {
+    echo $note."\n";
+}
+```
+
+The `Result` holds the encoded string in `$result->bytes`. Reuse it to avoid
+rendering twice. `$result->metadata` includes the measured size and byte count.
+`$result->dataUri()` builds a data URI from the same bytes.
+
+`$result->driver` names the selected driver. `$result->duration` is the elapsed
+time in seconds. `$result->copied` is true when the driver passed the source
+bytes through unchanged. `$result->isExact()` is true when there are no
+reported approximations. For instance, GD reports how many passes of its
+fixed blur kernel it used to approximate a requested sigma.

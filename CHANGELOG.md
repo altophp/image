@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Return encoded strings from drivers and `Image::bytes()`, ordered byte strings from `ImageSet::bytes()`, and paths from stores. `save()` now returns `void`; remove `Result` and `render()`.
+- Keep `Image::render(): Result` and `ImageSet::render(): list<Result>` for encoded bytes, measured dimensions and diagnostics. Each output reports its own approximations, even when several formats share the same transformed pixels.
+- Add `ImageSet::bytes()` for encoded strings in request order. `Image::bytes()` and `ImageSet::bytes()` skip result collection.
+- `save()` now returns `void`. `store()` returns a path for one image or a list of paths for a set. Stores no longer read cached files to build results.
+- Custom drivers now return encoded strings from `process()` and accept optional source metadata in `canEncode()`. Custom stores return paths from `ensureOne()` and `ensureMany()`.
 - Compose shaping operations in call order and preserve driver identity in cache signatures.
 - Bound source reads, enforce encoding byte ceilings, and hold store locks through cache rechecks and publication.
 - Negotiate ICC preservation against source metadata, reject failed ICC conversion, and remove the unsupported copyright-only metadata policy.
@@ -10,7 +13,13 @@
 - Move internal test support out of the distributed source tree.
 - Run on 32-bit PHP builds, such as WebAssembly ones: color constants and parsed colors stay integers. Add `Color::BLACK` and `Color::WHITE`.
 - Decode a shrunk JPEG at the size the plan projected with ImageMagick 7.1.2 and later, and read the file in full when a decoder picks another size.
-- Spell color the American way throughout, as GD, Imagick and CSS do: `Colour` is now `Color`, `convertColourProfile()` and `keepColourProfile()` are `convertColorProfile()` and `keepColorProfile()`, `MetadataPolicy::ColourProfile` is `MetadataPolicy::ColorProfile`, `Metadata::$colourSpace` is `$colorSpace`, and `DominantColors` results carry a `color` key.
+- The `colour` spelling is deprecated and will be removed in 1.0 across the API, including in array keys. Use `Color`, `convertColorProfile()` and `keepColorProfile()` instead of `Colour`, `convertColourProfile()` and `keepColourProfile()`.
+- Use `symfony/deprecation-contracts` to report deprecated method calls, named arguments and property reads on all supported PHP versions.
+- Deprecate `MetadataPolicy::ColourProfile` in favor of `MetadataPolicy::ColorProfile`. The backing value remains `profile`. PHP 8.4 and later emit native deprecation notices for this alias and `Colour::TRANSPARENT`.
+- Use `colorSpace:` in `Metadata` and `Metadata::with()`, and `color:` in `tint()` and `Tint`. The old named arguments still work and emit deprecation notices. Positional calls are unchanged.
+- Reading `Metadata::$colourSpace` or `Tint::$colour` emits a deprecation notice and returns the value of `$colorSpace` or `$color`. The old names still work with `isset()`. Only the new names appear in JSON and `get_object_vars()`.
+- Each `DominantColors` result includes both `color` and the deprecated `colour` key, including in JSON.
+- Regenerate cached 0.8 objects containing `Metadata`, `Tint` or `MetadataPolicy::ColourProfile` if you use PHP's `serialize()`. It stores property and enum case names.
 - Add `VipsDriver` (`libvips` via `ext-ffi` and `jcupitt/vips`), auto-detected after Imagick and before GD.
 - Reuse transformed rasters, focus scores, and file-path reads across `ImageSet` outputs in the GD and Imagick drivers, and skip redundant frame probing for non-animated formats.
 

@@ -72,14 +72,14 @@ final class GdPipeline
      *
      * @param list<OperationInterface> $operations
      *
-     * @return array{\GdImage, list<string>}
+     * @return array{\GdImage, array<int, string>} notes keyed by operation index
      */
     public function run(\GdImage $image, array $operations, bool $preserveInput = false, Limits $limits = new Limits()): array
     {
         $degradations = [];
         $shared = $preserveInput;
 
-        foreach ($operations as $operation) {
+        foreach ($operations as $index => $operation) {
             if ($operation instanceof PortableOperationInterface) {
                 $projected = $operation->project(new Metadata($this->size($image), Format::Png));
                 $limits->checkOutput($projected, 'intermediate ' . $operation::class);
@@ -132,7 +132,7 @@ final class GdPipeline
             };
 
             if (null !== $note) {
-                $degradations[] = $note;
+                $degradations[$index] = $note;
             }
         }
 

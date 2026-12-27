@@ -21,6 +21,10 @@ foreach ($colors as $color) {
 Each item contains a CSS hexadecimal `color`, its packed integer value, and its
 `share` of visible sampled pixels. Fully transparent pixels are ignored.
 
+For compatibility with 0.8, each item also includes `colour` as an alias of
+`color`. Both keys appear in JSON. The `colour` key is deprecated and will
+be removed in 1.0.
+
 ## Compare images perceptually
 
 ```php

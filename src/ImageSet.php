@@ -104,6 +104,14 @@ final readonly class ImageSet extends AbstractImage implements \Countable, \Iter
     }
 
     /**
+     * @return list<Result> one per requested output, in member order
+     */
+    public function render(): array
+    {
+        return $this->plan()->render();
+    }
+
+    /**
      * @return list<string>
      */
     public function store(string|StoreInterface $store): array

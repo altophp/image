@@ -180,6 +180,7 @@ final class ImagickDriver implements DriverInterface
         $master = null;
         $results = [];
         $transformedCache = [];
+        $details = [];
 
         $rendering = array_values(array_filter(
             array_keys($plan->requests),
@@ -208,6 +209,7 @@ final class ImagickDriver implements DriverInterface
             foreach (array_keys($plan->requests) as $index) {
                 if ($plan->isPassThrough($index)) {
                     $results[] = $plan->source->contents();
+                    $plan->onOutput?->__invoke($index, $plan->input, [], true);
 
                     continue;
                 }
@@ -233,7 +235,7 @@ final class ImagickDriver implements DriverInterface
                     }
 
                     try {
-                        [$transformed] = $this->transform($image, $plan->operations($index), $plan->limits);
+                        [$transformed, $notes] = $this->transform($image, $plan->operations($index), $plan->limits);
                         $actual = $this->pipeline->size($transformed);
 
                         if ($spec->transform->isMeasurable() && !$actual->equals($expected->size)) {
@@ -248,6 +250,9 @@ final class ImagickDriver implements DriverInterface
                         }
 
                         $transformedCache[$key] = $transformed;
+                        if (null !== $plan->onOutput) {
+                            $details[$key] = [$actual, $notes];
+                        }
                     } catch (\Throwable $error) {
                         if ($image !== $master) {
                             $image->clear();
@@ -270,6 +275,11 @@ final class ImagickDriver implements DriverInterface
                     // pixels can reach the encoder.
                     $carriesAlpha = $spec->transform->estimate($plan->input)->hasAlpha;
                     $results[] = $this->encode($toEncode, $encoding, $format, $carriesAlpha);
+                    if (null !== $plan->onOutput) {
+                        [$size, $notes] = $details[$key];
+                        $metadata = $plan->output($index)->with(size: $size, frames: $toEncode->getNumberImages());
+                        ($plan->onOutput)($index, $metadata, $notes, false);
+                    }
                 } finally {
                     if ($toEncode !== $master) {
                         $toEncode->clear();
@@ -351,7 +361,7 @@ final class ImagickDriver implements DriverInterface
     /**
      * @param list<OperationInterface> $operations
      *
-     * @return array{\Imagick, list<string>}
+     * @return array{\Imagick, array<int, string>} notes keyed by operation index
      */
     private function transform(\Imagick $image, array $operations, Limits $limits): array
     {
@@ -374,14 +384,14 @@ final class ImagickDriver implements DriverInterface
             $frame->setImageTicksPerSecond($ticks);
             $sequence->addImage($frame);
             $frame->clear();
-            $notes = [...$notes, ...$frameNotes];
+            $notes += $frameNotes;
         }
 
         $image->clear();
         $sequence->setFirstIterator();
         $sequence->setImageIterations($iterations);
 
-        return [$sequence, array_values(array_unique($notes))];
+        return [$sequence, $notes];
     }
 
     /**

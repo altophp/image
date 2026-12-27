@@ -16,12 +16,35 @@ namespace Alto\Image\Internal;
 use Alto\Image\Exception\InvalidArgumentException;
 
 /**
- * Validation shared by the built-in operation parsers.
+ * Resolves named arguments and validates parsed operation arguments.
  *
  * @internal
  */
 final class Arguments
 {
+    /**
+     * @template T of int|string|null
+     *
+     * @param T $value
+     * @param T $previousValue
+     *
+     * @return T
+     */
+    public static function renamed(string $name, int|string|null $value, string $previousName, int|string|null $previousValue): int|string|null
+    {
+        if (null === $previousValue) {
+            return $value;
+        }
+
+        if (null !== $value) {
+            throw new InvalidArgumentException(\sprintf('Pass either $%s or $%s, not both.', $name, $previousName));
+        }
+
+        trigger_deprecation('alto/image', '0.9', 'The $%s argument is deprecated and will be removed in 1.0. Use $%s instead.', $previousName, $name);
+
+        return $previousValue;
+    }
+
     /**
      * @param array<array-key, string> $arguments
      * @param array<array-key, string> $schema

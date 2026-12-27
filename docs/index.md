@@ -7,7 +7,7 @@ derivatives from one source decode with GD or Imagick.
 ```php
 use Alto\Image\Image;
 
-$result = Image::open('photo.jpg')
+Image::open('photo.jpg')
     ->cover(800, 450)
     ->webp(80)
     ->save('hero.webp');

@@ -23,6 +23,7 @@ use Alto\Image\Exception\CorruptImageException;
 use Alto\Image\Exception\DriverException;
 use Alto\Image\Format;
 use Alto\Image\Image;
+use Alto\Image\ImageSet;
 use Alto\Image\MetadataPolicy;
 use Alto\Image\Operation\Adjust;
 use Alto\Image\Operation\Escape;
@@ -194,16 +195,19 @@ final class ImagickDriverTest extends TestCase
     public function testApproximateEncodingIsReportedByARealRender(): void
     {
         $source = Source::bytes($this->image(4, 3)->getImagesBlob());
-        $result = Image::open($source)
-            ->using(new ImagickDriver())
-            ->encode(Format::Jpeg, effort: Effort::Best)
-            ->bytes();
+        $image = Image::open($source)->using(new ImagickDriver());
+        [$result, $exact] = ImageSet::of(
+            $image->encode(Format::Jpeg, effort: Effort::Best),
+            $image->png(),
+        )->render();
 
         self::assertSame(Support::Approximate, (new ImagickDriver())->canEncode(
             new Encoding(Format::Jpeg, effort: Effort::Best),
             $source->metadata(),
         ));
-        self::assertSame(Format::Jpeg, Source::bytes($result)->metadata()->format);
+        self::assertSame(Format::Jpeg, Source::bytes($result->bytes)->metadata()->format);
+        self::assertSame(['imagick writes jpeg approximately'], $result->degradations);
+        self::assertTrue($exact->isExact());
     }
 
     public function testKeepMetadataAndAnimationDecodeUseTheirDedicatedPaths(): void

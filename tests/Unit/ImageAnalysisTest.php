@@ -64,7 +64,7 @@ final class ImageAnalysisTest extends TestCase
             ->crop(32, 32, x: 64, y: 0)
             ->analyze(new DominantColors(1));
 
-        self::assertSame([['color' => '#0000ff', 'packed' => 0xFF0000FF, 'share' => 1.0]], $colors);
+        self::assertSame([['color' => '#0000ff', 'packed' => 0xFF0000FF, 'share' => 1.0, 'colour' => '#0000ff']], $colors);
     }
 
     public function testImageSetAnalysisUsesIndividualImages(): void
@@ -92,7 +92,7 @@ final class ImageAnalysisTest extends TestCase
             ->using($this->driver($driver))
             ->cover(32, 32, gravity: \Alto\Image\Anchor::TopLeft);
 
-        self::assertSame([['color' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0]], $image->analyze(new DominantColors(3)));
+        self::assertSame([['color' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0, 'colour' => '#ff0000']], $image->analyze(new DominantColors(3)));
     }
 
     #[DataProvider('drivers')]
@@ -103,7 +103,7 @@ final class ImageAnalysisTest extends TestCase
             ->cover(32, 32, gravity: \Alto\Image\Anchor::TopLeft)->png()->bytes();
         $image = Image::open(Source::bytes($bytes))->using($this->driver($driver));
 
-        self::assertSame([['color' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0]], $image->analyze(new DominantColors()));
+        self::assertSame([['color' => '#ff0000', 'packed' => 0xFFFF0000, 'share' => 1.0, 'colour' => '#ff0000']], $image->analyze(new DominantColors()));
     }
 
     #[DataProvider('drivers')]

@@ -197,11 +197,13 @@ final class VipsDriver implements DriverInterface
 
         $master = null;
         $transformed = [];
+        $details = [];
         $results = [];
 
         foreach (array_keys($plan->requests) as $index) {
             if ($plan->isPassThrough($index)) {
                 $results[] = $plan->source->contents();
+                $plan->onOutput?->__invoke($index, $plan->input, [], true);
 
                 continue;
             }
@@ -215,16 +217,22 @@ final class VipsDriver implements DriverInterface
             }
 
             if (!isset($transformed[$signature])) {
-                [$transformed[$signature]] = $this->pipeline->run($master, $plan->operations($index), $plan->limits);
+                [$transformed[$signature], $notes] = $this->pipeline->run($master, $plan->operations($index), $plan->limits);
+                if (null !== $plan->onOutput) {
+                    $details[$signature] = $notes;
+                }
             }
 
-            $results[] = $this->render($plan, $index, $transformed[$signature]);
+            $results[] = $this->render($plan, $index, $transformed[$signature], $details[$signature] ?? []);
         }
 
         return $results;
     }
 
-    private function render(Plan $plan, int $index, Image $image): string
+    /**
+     * @param array<int, string> $notes keyed by operation index
+     */
+    private function render(Plan $plan, int $index, Image $image, array $notes): string
     {
         $spec = $plan->requests[$index];
         $expected = $plan->outputs[$index];
@@ -247,7 +255,10 @@ final class VipsDriver implements DriverInterface
         $format = $encoding->formatOr($plan->input->format);
         $carriesAlpha = $spec->transform->estimate($plan->input)->hasAlpha;
 
-        return $this->encode($image, $encoding, $format, $carriesAlpha);
+        $bytes = $this->encode($image, $encoding, $format, $carriesAlpha);
+        $plan->onOutput?->__invoke($index, $expected->with(size: $actual, frames: 1), $notes, false);
+
+        return $bytes;
     }
 
     private function decode(Plan $plan): Image

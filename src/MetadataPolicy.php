@@ -35,6 +35,12 @@ enum MetadataPolicy: string
      */
     case Keep = 'keep';
 
+    /**
+     * @deprecated since 0.9 and will be removed in 1.0. Use MetadataPolicy::ColorProfile instead.
+     */
+    #[\Deprecated('and will be removed in 1.0. Use MetadataPolicy::ColorProfile instead.', since: '0.9')]
+    public const self ColourProfile = self::ColorProfile;
+
     public function keepsProfile(): bool
     {
         return self::ColorProfile === $this || self::Keep === $this;

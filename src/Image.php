@@ -104,6 +104,14 @@ final readonly class Image extends AbstractImage implements \Stringable
         return $plan->driver->process($plan)[0];
     }
 
+    /**
+     * Encodes the image and reports what the driver produced.
+     */
+    public function render(): Result
+    {
+        return $this->plan()->render()[0];
+    }
+
     public function dataUri(): string
     {
         $plan = $this->plan();

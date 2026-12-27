@@ -217,8 +217,14 @@ abstract readonly class AbstractImage
         return $this->apply(new Pixelate($size));
     }
 
-    public function tint(string|int $color, float $strength = 1.0): static
+    /**
+     * @param string|int|null $colour deprecated since 0.9 and will be removed in 1.0. Use $color instead
+     */
+    public function tint(string|int|null $color = null, float $strength = 1.0, string|int|null $colour = null): static
     {
+        $color = Arguments::renamed('color', $color, 'colour', $colour)
+            ?? throw new \ArgumentCountError('tint() requires a color.');
+
         return $this->apply(new Tint(\is_string($color) ? Color::parse($color) : $color, $strength));
     }
 
@@ -228,6 +234,16 @@ abstract readonly class AbstractImage
     public function convertColorProfile(string $profile = 'srgb'): static
     {
         return $this->apply(new IccConvert($profile));
+    }
+
+    /**
+     * @deprecated since 0.9 and will be removed in 1.0. Use convertColorProfile() instead.
+     */
+    public function convertColourProfile(string $profile = 'srgb'): static
+    {
+        trigger_deprecation('alto/image', '0.9', 'convertColourProfile() is deprecated and will be removed in 1.0. Use convertColorProfile() instead.');
+
+        return $this->convertColorProfile($profile);
     }
 
     /**
@@ -304,6 +320,16 @@ abstract readonly class AbstractImage
     public function keepColorProfile(): static
     {
         return $this->withMetadata(MetadataPolicy::ColorProfile);
+    }
+
+    /**
+     * @deprecated since 0.9 and will be removed in 1.0. Use keepColorProfile() instead.
+     */
+    public function keepColourProfile(): static
+    {
+        trigger_deprecation('alto/image', '0.9', 'keepColourProfile() is deprecated and will be removed in 1.0. Use keepColorProfile() instead.');
+
+        return $this->keepColorProfile();
     }
 
     /**
