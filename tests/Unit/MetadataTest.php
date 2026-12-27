@@ -81,12 +81,53 @@ final class MetadataTest extends TestCase
         self::assertSame('sRGB', $metadata->with(icc: 'sRGB')->icc);
     }
 
+    public function testLegacyColourSpaceInTheConstructor(): void
+    {
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: The $colourSpace argument is deprecated and will be removed in 1.0. Use $colorSpace instead.');
+        $metadata = new Metadata(new Size(10, 10), Format::Jpeg, colourSpace: Metadata::CMYK);
+
+        self::assertSame(Metadata::CMYK, $metadata->colorSpace);
+    }
+
+    public function testLegacyColourSpaceOnACopy(): void
+    {
+        $metadata = new Metadata(new Size(10, 10), Format::Jpeg, colorSpace: Metadata::CMYK);
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: The $colourSpace argument is deprecated and will be removed in 1.0. Use $colorSpace instead.');
+        $copy = $metadata->with(colourSpace: Metadata::GRAY);
+
+        self::assertSame(Metadata::CMYK, $metadata->colorSpace);
+        self::assertSame(Metadata::GRAY, $copy->colorSpace);
+        self::assertEquals($metadata->with(colorSpace: Metadata::GRAY), $copy);
+    }
+
+    public function testLegacyColourSpaceIsOnlyAvailableOnRead(): void
+    {
+        $metadata = (new Metadata(new Size(10, 10), Format::Jpeg))->with(colorSpace: Metadata::GRAY);
+        self::assertFalse(property_exists($metadata, 'colourSpace'));
+        self::assertTrue(isset($metadata->colourSpace));
+        self::assertArrayNotHasKey('colourSpace', get_object_vars($metadata));
+        self::assertStringNotContainsString('"colourSpace"', json_encode($metadata, \JSON_THROW_ON_ERROR));
+
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: Metadata::$colourSpace is deprecated and will be removed in 1.0. Use Metadata::$colorSpace instead.');
+        self::assertSame(Metadata::GRAY, $metadata->colourSpace);
+    }
+
+    public function testUnknownPropertiesAreNotColorSpaceAliases(): void
+    {
+        $metadata = new Metadata(new Size(10, 10), Format::Jpeg);
+        self::assertFalse(isset($metadata->colour));
+        $this->expectException(\Error::class);
+        $this->expectExceptionMessage('Undefined property: ' . Metadata::class . '::$colour');
+        $metadata->__get('colour');
+    }
+
     public function testImpossibleHeaderStateIsRefused(): void
     {
         foreach ([
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, frames: 0),
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, orientation: 9),
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, colorSpace: 'display-p3'),
+            static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, colorSpace: Metadata::SRGB, colourSpace: Metadata::GRAY),
             static fn(): Metadata => new Metadata(new Size(1, 1), Format::Png, bytes: -1),
         ] as $invalid) {
             try {

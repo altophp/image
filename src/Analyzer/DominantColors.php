@@ -19,7 +19,9 @@ use Alto\Image\Exception\InvalidArgumentException;
 /**
  * Extracts an image's dominant colors in descending frequency.
  *
- * @implements AnalyzerInterface<list<array{color: string, packed: int, share: float}>>
+ * The colour key is deprecated and will be removed in 1.0. Use color instead.
+ *
+ * @implements AnalyzerInterface<list<array{color: string, packed: int, share: float, colour: string}>>
  *
  * @author Simon André <smn.andre@gmail.com>
  */
@@ -43,7 +45,7 @@ final readonly class DominantColors implements AnalyzerInterface
     }
 
     /**
-     * @return list<array{color: string, packed: int, share: float}>
+     * @return list<array{color: string, packed: int, share: float, colour: string}>
      */
     public function analyze(Raster $raster): array
     {
@@ -80,10 +82,12 @@ final readonly class DominantColors implements AnalyzerInterface
                 | (intdiv($green, $members) << 8)
                 | intdiv($blue, $members);
 
+            $color = '#' . Color::format($packed);
             $dominant[] = [
-                'color' => '#' . Color::format($packed),
+                'color' => $color,
                 'packed' => $packed,
                 'share' => round($members / $counted, 4),
+                'colour' => $color,
             ];
         }
 

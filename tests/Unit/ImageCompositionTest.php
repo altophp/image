@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Image\Tests\Unit;
 
 use Alto\Image\Driver\Plan;
+use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Exception\UnmeasurableException;
 use Alto\Image\Format;
 use Alto\Image\Image;
@@ -249,6 +250,46 @@ final class ImageCompositionTest extends TestCase
         );
         self::assertSame($image->signature(), $image->keepColorProfile()->signature());
         self::assertNotSame($image->signature(), $image->keepMetadata()->signature());
+    }
+
+    public function testLegacyColourProfileMethodsOnImagesAndSets(): void
+    {
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: convertColourProfile() is deprecated and will be removed in 1.0. Use convertColorProfile() instead.');
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: keepColourProfile() is deprecated and will be removed in 1.0. Use keepColorProfile() instead.');
+
+        $image = Image::open($this->source())->keepMetadata();
+        $set = $image->widths(320, 640);
+
+        self::assertEquals(
+            $image->convertColorProfile('srgb')->keepColorProfile(),
+            $image->convertColourProfile()->keepColourProfile(),
+        );
+        self::assertEquals(
+            $set->convertColorProfile('gray')->keepColorProfile(),
+            $set->convertColourProfile(profile: 'gray')->keepColourProfile(),
+        );
+    }
+
+    public function testLegacyColourArgumentOnImagesAndSets(): void
+    {
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: The $colour argument is deprecated and will be removed in 1.0. Use $color instead.');
+        $image = Image::open($this->source());
+        $set = $image->widths(320, 640);
+
+        self::assertEquals($image->tint(color: '#123456', strength: 0.5), $image->tint(colour: '#123456', strength: 0.5));
+        self::assertEquals($set->tint(0), $set->tint(colour: 0));
+    }
+
+    public function testTintStillRequiresAColor(): void
+    {
+        $this->expectException(\ArgumentCountError::class);
+        Image::open($this->source())->tint();
+    }
+
+    public function testTintRejectsBothSpellingsTogether(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Image::open($this->source())->tint(color: 0, colour: '#123456');
     }
 
     public function testHeightsFanOutAndCompatibleRequestsCombine(): void

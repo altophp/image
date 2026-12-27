@@ -118,6 +118,7 @@ final class AnalyzerTest extends TestCase
         self::assertSame(0.75, $dominant[0]['share']);
         self::assertSame('#1d3557', $dominant[1]['color']);
         self::assertSame(0.25, $dominant[1]['share']);
+        self::assertSame(array_column($dominant, 'color'), array_column($dominant, 'colour'));
     }
 
     public function testDominantColorConfigurationHasUsefulBounds(): void

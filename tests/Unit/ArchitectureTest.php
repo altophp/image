@@ -229,7 +229,8 @@ final class ArchitectureTest extends TestCase
         self::assertCount(0, $testing, 'The testing toolkit must remain outside the public source surface.');
         self::assertCount(9, $exceptions, 'The exception hierarchy changed.');
 
-        $promised = [...$stable, ...$extension, ...$integrations, ...$testing, ...$exceptions];
+        $deprecated = ['Colour'];
+        $promised = [...$stable, ...$deprecated, ...$extension, ...$integrations, ...$testing, ...$exceptions];
 
         foreach ($promised as $type) {
             $path = \dirname(__DIR__, 2) . '/src/' . $type . '.php';

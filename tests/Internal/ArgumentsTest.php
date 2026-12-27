@@ -24,6 +24,22 @@ final class ArgumentsTest extends SourceClassTestCase
 {
     protected const string SUBJECT = Arguments::class;
 
+    public function testRenamedArgumentsPreserveZeroAndOmittedValues(): void
+    {
+        self::assertNull(Arguments::renamed('color', null, 'colour', null));
+        self::assertSame(0, Arguments::renamed('color', 0, 'colour', null));
+
+        $this->expectUserDeprecationMessage('Since alto/image 0.9: The $colour argument is deprecated and will be removed in 1.0. Use $color instead.');
+        self::assertSame(0, Arguments::renamed('color', null, 'colour', 0));
+    }
+
+    public function testRenamedArgumentsRejectAmbiguousInput(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Pass either $color or $colour, not both.');
+        Arguments::renamed('color', 0, 'colour', 1);
+    }
+
     public function testItAcceptsValuesThatMatchTheOperationSchema(): void
     {
         Arguments::check(

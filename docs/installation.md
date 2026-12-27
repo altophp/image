@@ -4,8 +4,9 @@ Install ALTO Image and verify that the current PHP build can render images.
 
 ## Requirements
 
-ALTO Image requires PHP 8.3 or later and Composer. Rendering requires one of
-these backends:
+ALTO Image requires PHP 8.3 or later. Composer installs
+`symfony/deprecation-contracts` automatically. Rendering requires one of these
+backends:
 
 - GD (`ext-gd`)
 - Imagick (`ext-imagick`)

@@ -21,20 +21,44 @@ use Alto\Image\Metadata;
 /**
  * Maps the image onto one hue, keeping the luminance.
  *
+ * @property-read int $colour Deprecated since 0.9 and will be removed in 1.0. Use $color instead.
+ *
  * @author Simon André <smn.andre@gmail.com>
  */
 final readonly class Tint implements PortableOperationInterface
 {
+    public int $color;
+
     /**
-     * @param float $strength how far towards the tint to move, 0.0 through 1.0
+     * @param float    $strength how far towards the tint to move, 0.0 through 1.0
+     * @param int|null $colour   deprecated since 0.9 and will be removed in 1.0. Use $color instead
      */
     public function __construct(
-        public int $color = Color::BLACK,
+        ?int $color = null,
         public float $strength = 1.0,
+        ?int $colour = null,
     ) {
+        $this->color = Arguments::renamed('color', $color, 'colour', $colour) ?? Color::BLACK;
+
         if ($strength < 0.0 || $strength > 1.0) {
             throw new InvalidArgumentException(\sprintf('Tint strength falls in [0.0, 1.0], got %s.', $strength));
         }
+    }
+
+    public function __isset(string $name): bool
+    {
+        return 'colour' === $name;
+    }
+
+    public function __get(string $name): int
+    {
+        if ('colour' !== $name) {
+            throw new \Error(\sprintf('Undefined property: %s::$%s', self::class, $name));
+        }
+
+        trigger_deprecation('alto/image', '0.9', 'Tint::$colour is deprecated and will be removed in 1.0. Use Tint::$color instead.');
+
+        return $this->color;
     }
 
     public function project(Metadata $input): Metadata
