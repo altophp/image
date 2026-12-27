@@ -45,7 +45,14 @@ $path = $store->ensureOne($image);
 $removed = $store->prune(new DateTimeImmutable('-30 days'));
 ```
 
-Path calculation uses source and request signatures. It does not decode pixels.
+Both stores use the request signature and `$image->format()` to build the path
+without decoding pixels. The format defaults to the source format. You can
+cache a trimmed image before you know its final dimensions.
+
+For `escape()`, pass a stable `identity` and change it whenever the callback's
+behavior changes. Without one, the request has no cache key and both stores
+throw `UnmeasurableException`.
+
 Local writes use a temporary file and atomic rename.
 
 ## Prevent duplicate work

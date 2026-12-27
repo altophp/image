@@ -44,6 +44,14 @@ final readonly class Image extends AbstractImage implements \Stringable
         return $this->metadata()->size;
     }
 
+    /**
+     * The requested output format, independent of the final pixel dimensions.
+     */
+    public function format(): Format
+    {
+        return $this->specs[0]->encoding->format ?? $this->sourceMetadata()->format;
+    }
+
     public function sourceSize(): Size
     {
         return $this->sourceMetadata()->size;

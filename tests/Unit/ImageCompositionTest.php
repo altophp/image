@@ -53,6 +53,18 @@ final class ImageCompositionTest extends TestCase
         self::assertSame(Format::Webp, $image->metadata()->format);
     }
 
+    public function testOutputFormatDoesNotRequireProjectedDimensions(): void
+    {
+        $image = Image::open($this->source())->trim();
+
+        self::assertSame(Format::Png, $image->format());
+        self::assertSame(Format::Webp, $image->webp()->format());
+        self::assertSame(Format::Jpeg, Image::open('missing.png')->jpeg()->format());
+
+        $this->expectException(UnmeasurableException::class);
+        $image->metadata();
+    }
+
     public function testRenderingWorksWithAByteOnlyDriverInOneBatch(): void
     {
         $driver = new ArrayDriver();

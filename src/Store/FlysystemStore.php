@@ -49,7 +49,7 @@ final readonly class FlysystemStore implements StoreInterface
             substr($signature, 0, 1),
             $this->slug($image->name()),
             $signature,
-            $image->metadata()->format->extension(),
+            $image->format()->extension(),
         );
 
         return '' === $this->prefix ? $path : $this->prefix . '/' . $path;
@@ -175,6 +175,7 @@ final readonly class FlysystemStore implements StoreInterface
         $offsets = array_keys($missing);
         $subset = $images->select(...$offsets);
         $rendered = $subset->bytes();
+        $members = $subset->images();
         $results = [];
 
         foreach (array_values($rendered) as $at => $result) {
@@ -182,7 +183,7 @@ final readonly class FlysystemStore implements StoreInterface
 
             try {
                 $this->filesystem->write($path, $result, [
-                    'mimetype' => $subset->images()[$at]->metadata()->format->mime(),
+                    'mimetype' => $members[$at]->format()->mime(),
                     'visibility' => 'public',
                 ]);
             } catch (FilesystemException $error) {
