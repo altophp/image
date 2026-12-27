@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Alto\Image\Tests\Unit;
 
+use Alto\Image\Driver\DriverInterface;
 use Alto\Image\Driver\Plan;
+use Alto\Image\Driver\Support;
+use Alto\Image\Exception\DriverException;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Exception\UnmeasurableException;
 use Alto\Image\Format;
@@ -48,6 +51,61 @@ final class ImageCompositionTest extends TestCase
         self::assertSame('1200x800', (string) $image->sourceSize());
         self::assertSame('cover=800x450', (string) $image->transform());
         self::assertSame(Format::Webp, $image->metadata()->format);
+    }
+
+    public function testRenderingWorksWithAByteOnlyDriverInOneBatch(): void
+    {
+        $driver = new ArrayDriver();
+        $image = Image::open($this->source())->using($driver)->webp();
+        $results = $image->widths(300, 600)->render();
+
+        self::assertSame(1, $driver->batches());
+        self::assertCount(2, $results);
+        foreach ($results as $index => $result) {
+            self::assertSame(['300x200', '600x400'][$index], (string) $result->size());
+            self::assertSame('array', $result->driver);
+            self::assertSame(Format::Webp, $result->format());
+            self::assertSame($result->length(), $result->metadata->bytes);
+            self::assertTrue($result->isExact());
+            self::assertFalse($result->copied);
+            self::assertNull($result->path);
+        }
+
+        self::assertSame($image->bytes(), $image->render()->bytes);
+    }
+
+    public function testRenderingReadsUnpredictableDimensionsFromAByteOnlyDriver(): void
+    {
+        $driver = $this->byteDriver($this->png(27, 16));
+        $result = Image::open($this->source())->using($driver)->trim()->render();
+        self::assertSame('27x16', (string) $result->size());
+    }
+
+    public function testRenderingRefusesAnIncompleteBatch(): void
+    {
+        $this->expectException(DriverException::class);
+        Image::open($this->source())->using($this->byteDriver('one'))->widths(300, 600)->render();
+    }
+
+    public function testOnlyRenderRequestsDriverDiagnostics(): void
+    {
+        $driver = $this->createMock(DriverInterface::class);
+        $driver->method('name')->willReturn('probe');
+        $driver->method('canDecode')->willReturn(Support::Exact);
+        $driver->method('canEncode')->willReturn(Support::Approximate);
+        $driver->method('supports')->willReturn(Support::Approximate);
+        $driver->expects(self::exactly(3))->method('process')->willReturnCallback(static function (Plan $plan): array {
+            $plan->onOutput?->__invoke(0, $plan->output(0), [1 => 'custom blur'], false);
+
+            return [null === $plan->onOutput ? 'plain' : 'reported'];
+        });
+        $image = Image::open($this->source())->using($driver)->rotate(17)->blur(3);
+
+        self::assertSame('plain', $image->bytes());
+        $result = $image->render();
+        self::assertSame('reported', $result->bytes);
+        self::assertSame(['probe writes png approximately', 'probe approximates Alto\Image\Operation\Rotate', 'custom blur'], $result->degradations);
+        self::assertSame('plain', $image->bytes());
     }
 
     public function testWidthsMultipliesTheRequestedOutputs(): void
@@ -483,7 +541,7 @@ final class ImageCompositionTest extends TestCase
         } catch (UnmeasurableException $refusal) {
             self::assertStringContainsString('reads the header and never decodes', $refusal->getMessage());
             self::assertStringContainsString('runs arbitrary code on the raw handle', $refusal->getMessage());
-            self::assertStringContainsString('re-open the result', $refusal->getMessage(), 'The message must say what to do instead.');
+            self::assertStringContainsString('call render()', $refusal->getMessage(), 'The message must say what to do instead.');
         }
     }
 
@@ -497,6 +555,7 @@ final class ImageCompositionTest extends TestCase
         } catch (UnmeasurableException $refusal) {
             self::assertStringContainsString('starts with a trim', $refusal->getMessage());
             self::assertStringContainsString('s:both', $refusal->getMessage(), 'The message must say what would fix it.');
+            self::assertStringContainsString('call render()', $refusal->getMessage());
         }
     }
 
@@ -505,6 +564,18 @@ final class ImageCompositionTest extends TestCase
         $image = Image::open($this->source())->trim()->cover(800, 450, scaling: \Alto\Image\Scaling::Both)->webp();
 
         self::assertSame('800x450', (string) $image->size());
+    }
+
+    private function byteDriver(string $bytes): DriverInterface
+    {
+        $driver = $this->createMock(DriverInterface::class);
+        $driver->method('name')->willReturn('custom');
+        $driver->method('canDecode')->willReturn(Support::Exact);
+        $driver->method('canEncode')->willReturn(Support::Exact);
+        $driver->method('supports')->willReturn(Support::Exact);
+        $driver->expects(self::once())->method('process')->willReturn([$bytes]);
+
+        return $driver;
     }
 
     private function source(string $name = 'photo'): Source

@@ -16,6 +16,7 @@ namespace Alto\Image\Driver;
 use Alto\Image\Driver\Gd\GdDriver;
 use Alto\Image\Driver\Imagick\ImagickDriver;
 use Alto\Image\Driver\Vips\VipsDriver;
+use Alto\Image\Exception\DriverException;
 use Alto\Image\Exception\UnsupportedOperationException;
 use Alto\Image\Format;
 use Alto\Image\Limits;
@@ -23,6 +24,7 @@ use Alto\Image\Metadata;
 use Alto\Image\Operation\OperationInterface;
 use Alto\Image\Operation\Orient;
 use Alto\Image\Operation\Solvable;
+use Alto\Image\Result;
 use Alto\Image\Source;
 
 /**
@@ -37,6 +39,8 @@ final readonly class Plan
      * @param list<Output>   $requests
      * @param list<Metadata> $outputs      one per requested output, same order
      * @param list<string>   $degradations what the chosen driver said it could only approximate
+     * @param array<int, array<array-key, string>> $outputDegradations notes keyed by 'decode', 'encode' or operation index
+     * @param null|\Closure(int, Metadata, array<int, string>, bool): void $onOutput receives the index, actual metadata, operation notes and copy status
      */
     private function __construct(
         public DriverInterface $driver,
@@ -46,6 +50,8 @@ final readonly class Plan
         public array $outputs,
         public Limits $limits,
         public array $degradations = [],
+        private array $outputDegradations = [],
+        public ?\Closure $onOutput = null,
     ) {}
 
     /**
@@ -104,7 +110,12 @@ final readonly class Plan
         }
 
         if (null !== $best) {
-            return new self($best[0], $source, $input, $specs, $outputs, $limits, $best[1]);
+            $notes = [];
+            foreach ($best[1] as $outputNotes) {
+                array_push($notes, ...array_values($outputNotes));
+            }
+
+            return new self($best[0], $source, $input, $specs, $outputs, $limits, array_values(array_unique($notes)), $best[1]);
         }
 
         throw UnsupportedOperationException::noDriverFor(
@@ -112,6 +123,65 @@ final readonly class Plan
             $refusals,
             self::remedy($input, $specs, $refusals),
         );
+    }
+
+    /**
+     * Runs the whole batch once. Only this invocation collects driver diagnostics.
+     *
+     * @return list<Result>
+     */
+    public function render(): array
+    {
+        $reports = [];
+        $started = hrtime(true);
+        $plan = new self(
+            $this->driver,
+            $this->source,
+            $this->input,
+            $this->requests,
+            $this->outputs,
+            $this->limits,
+            $this->degradations,
+            $this->outputDegradations,
+            static function (int $index, Metadata $metadata, array $notes, bool $copied) use (&$reports, $started): void {
+                $reports[$index] = [$metadata, $notes, $copied, (hrtime(true) - $started) / 1e9];
+            },
+        );
+        $encoded = $this->driver->process($plan);
+        $duration = (hrtime(true) - $started) / 1e9;
+
+        if (!array_is_list($encoded) || \count($encoded) !== \count($this->requests)) {
+            throw DriverException::failed($this->driver->name(), 'rendering', 'Expected one byte string per output, in request order.');
+        }
+
+        $results = [];
+        foreach ($encoded as $index => $bytes) {
+            // A third-party driver may only return bytes. Read the output header
+            // when the transform depends on pixels and cannot be projected.
+            if (isset($reports[$index])) {
+                [$metadata, $notes, $copied, $elapsed] = $reports[$index];
+            } else {
+                $metadata = $this->requests[$index]->transform->isMeasurable()
+                    ? $this->outputs[$index]
+                    : Source::bytes($bytes)->metadata(\strlen($bytes));
+                $notes = [];
+                $copied = false;
+                $elapsed = $duration;
+            }
+
+            // Replace only the matching operation's forecast with its runtime detail.
+            $degradations = $copied ? [] : array_replace($this->outputDegradations[$index] ?? [], $notes);
+            $results[] = new Result(
+                $metadata->with(bytes: \strlen($bytes)),
+                $bytes,
+                $this->driver->name(),
+                array_values(array_unique($degradations)),
+                $elapsed,
+                copied: $copied,
+            );
+        }
+
+        return $results;
     }
 
     /**
@@ -234,7 +304,7 @@ final readonly class Plan
      *
      * @param list<Output> $specs
      *
-     * @return list<string>|string a refusal, or the degradations it accepts
+     * @return array<int, array<array-key, string>>|string a refusal, or codec and operation notes by output
      */
     private static function interview(DriverInterface $driver, Source $source, Metadata $input, array $specs): array|string
     {
@@ -248,11 +318,13 @@ final readonly class Plan
                 : 'not installed';
         }
 
-        $degradations = Support::Approximate === $decode
-            ? [\sprintf('%s reads %s with losses', $driver->name(), $input->format->value)]
+        $decodeNotes = Support::Approximate === $decode
+            ? ['decode' => \sprintf('%s reads %s with losses', $driver->name(), $input->format->value)]
             : [];
 
-        foreach ($specs as $spec) {
+        $byOutput = [];
+        foreach ($specs as $index => $spec) {
+            $notes = $decodeNotes;
             $encode = $driver->canEncode($spec->encoding->resolve($input->format), $input);
 
             if (Support::No === $encode && !self::isUnchanged($source, $input, $spec)) {
@@ -260,14 +332,14 @@ final readonly class Plan
             }
 
             if (Support::Approximate === $encode) {
-                $degradations[] = \sprintf(
+                $notes['encode'] = \sprintf(
                     '%s writes %s approximately',
                     $driver->name(),
                     $spec->encoding->formatOr($input->format)->value,
                 );
             }
 
-            foreach ($spec->transform->operations as $operation) {
+            foreach ($spec->transform->operations as $step => $operation) {
                 $support = $driver->supports($operation);
 
                 if (Support::No === $support) {
@@ -275,12 +347,16 @@ final readonly class Plan
                 }
 
                 if (Support::Approximate === $support) {
-                    $degradations[] = \sprintf('%s approximates %s', $driver->name(), $operation::class);
+                    $notes[$step] = \sprintf('%s approximates %s', $driver->name(), $operation::class);
                 }
+            }
+
+            if ([] !== $notes) {
+                $byOutput[$index] = $notes;
             }
         }
 
-        return array_values(array_unique($degradations));
+        return $byOutput;
     }
 
     /**

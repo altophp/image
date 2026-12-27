@@ -48,6 +48,10 @@ Drivers answer each concrete request with one of three levels:
 Inspect `$image->plan()->degradations` for negotiated driver approximations.
 Negotiation fails before decoding when no driver can perform the request.
 
+Call [`render()`](formats.md#inspect-a-rendered-image) to check a particular
+output. `$result->isExact()` tells you whether the driver reported any
+approximations. `$result->degradations` lists them.
+
 ## Third-party drivers
 
 Implement `DriverInterface` and verify it with the public conformance toolkit.

@@ -25,7 +25,7 @@ final class UnmeasurableException extends \LogicException implements ImageExcept
         return new self(\sprintf(
             "%s reads the header and never decodes, but \"%s\" starts with a trim, whose output only the pixels know.\n"
             . "  A later resize makes the answer knowable again, but only one that pins both axes down and permits any scale.\n"
-            . '  Try: append a fixed box, as in "%s|cover=800x450,s:both", or save() the Image and re-open the result.',
+            . '  Append a fixed box, as in "%s|cover=800x450,s:both", or call render() and read the result\'s metadata.',
             $method,
             $transform,
             $transform,
@@ -37,7 +37,7 @@ final class UnmeasurableException extends \LogicException implements ImageExcept
         return new self(\sprintf(
             "%s reads the header and never decodes, but this Image holds an Escape, which runs arbitrary code on the raw handle.\n"
             . "  Nothing above the driver can determine what that code produces.\n"
-            . '  Try: drop the Escape, or save() the Image and re-open the result.',
+            . '  Drop the Escape, or call render() and read the result\'s metadata.',
             $method,
         ));
     }

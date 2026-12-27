@@ -63,6 +63,11 @@ Indexes are zero-based. `select()` preserves the requested order.
 each derivative to a signature-keyed store and returns the ordered paths. `ImageSet` has no
 `save()` method because one path cannot name several outputs.
 
+[`render()`](formats.md#inspect-a-rendered-image) returns one `Result` per
+member in the same order. Outputs share a decode and can share transformed
+pixels. Each result has its own diagnostics. Durations measure elapsed time
+from the start of the batch, so adding them would count shared work twice.
+
 The one-decode guarantee applies to outputs rendered in the same batch. A store
 renders only its missing outputs together; existing derivatives are reused.
 

@@ -68,13 +68,13 @@ final class ImagickPipeline
      *
      * @param list<OperationInterface> $operations
      *
-     * @return array{\Imagick, list<string>}
+     * @return array{\Imagick, array<int, string>} notes keyed by operation index
      */
     public function run(\Imagick $image, array $operations, Limits $limits = new Limits()): array
     {
         $degradations = [];
 
-        foreach ($operations as $operation) {
+        foreach ($operations as $index => $operation) {
             if ($operation instanceof PortableOperationInterface) {
                 $projected = $operation->project(new Metadata($this->size($image), Format::Png));
                 if ($operation instanceof Rotate && !$operation->isQuarterTurn()) {
@@ -113,7 +113,7 @@ final class ImagickPipeline
             };
 
             if (null !== $note) {
-                $degradations[] = $note;
+                $degradations[$index] = $note;
             }
         }
 

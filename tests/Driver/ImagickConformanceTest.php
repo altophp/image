@@ -85,10 +85,10 @@ final class ImagickConformanceTest extends DriverTestCase
             ->using($this->driver())
             ->fit(16, 16)
             ->encode(Format::Gif)
-            ->bytes();
+            ->render();
 
         $image = new \Imagick();
-        $image->readImageBlob($result);
+        $image->readImageBlob($result->bytes);
         $delays = [];
         $sizes = [];
 
@@ -97,7 +97,9 @@ final class ImagickConformanceTest extends DriverTestCase
             $sizes[] = [$frame->getImageWidth(), $frame->getImageHeight()];
         }
 
-        self::assertSame(2, Source::bytes($result)->metadata()->frames);
+        self::assertSame(2, Source::bytes($result->bytes)->metadata()->frames);
+        self::assertSame(2, $result->metadata->frames);
+        self::assertTrue($result->isExact());
         self::assertSame(2, $image->getNumberImages());
         self::assertSame(1, $image->getImageIterations());
         self::assertSame([50, 50], $delays);

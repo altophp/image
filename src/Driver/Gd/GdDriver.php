@@ -160,6 +160,7 @@ final class GdDriver implements DriverInterface
         $master = null;
         $results = [];
         $transformedCache = [];
+        $details = [];
 
         $rendering = array_values(array_filter(
             array_keys($plan->requests),
@@ -186,6 +187,7 @@ final class GdDriver implements DriverInterface
             foreach (array_keys($plan->requests) as $index) {
                 if ($plan->isPassThrough($index)) {
                     $results[] = $plan->source->contents();
+                    $plan->onOutput?->__invoke($index, $plan->input, [], true);
 
                     continue;
                 }
@@ -200,7 +202,7 @@ final class GdDriver implements DriverInterface
 
                     // The pipeline preserves the shared master until an operation either
                     // detaches into a new raster or genuinely needs a private copy.
-                    [$image] = $this->pipeline->run($master, $plan->operations($index), $index !== $lastMasterConsumer, $plan->limits);
+                    [$image, $notes] = $this->pipeline->run($master, $plan->operations($index), $index !== $lastMasterConsumer, $plan->limits);
 
                     $actual = new Size(imagesx($image), imagesy($image));
 
@@ -217,9 +219,17 @@ final class GdDriver implements DriverInterface
                     }
 
                     $transformedCache[$key] = $image;
+                    if (null !== $plan->onOutput) {
+                        $details[$key] = [$actual, $notes];
+                    }
                 }
 
                 $results[] = $this->encodeOutput($plan, $index, $transformedCache[$key]);
+                if (null !== $plan->onOutput) {
+                    [$size, $notes] = $details[$key];
+                    $metadata = $plan->output($index)->withoutIcc()->with(size: $size, frames: 1, hasMetadata: false);
+                    ($plan->onOutput)($index, $metadata, $notes, false);
+                }
             }
         } finally {
             $this->pipeline->resetCache();

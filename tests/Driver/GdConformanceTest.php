@@ -69,9 +69,11 @@ final class GdConformanceTest extends DriverTestCase
             ->using($this->driver())
             ->fit(16, 16)
             ->encode(Format::Gif)
-            ->bytes();
+            ->render();
 
-        self::assertSame(1, Source::bytes($result)->metadata()->frames);
+        self::assertSame(1, Source::bytes($result->bytes)->metadata()->frames);
+        self::assertSame(1, $result->metadata->frames);
+        self::assertContains('gd reads gif with losses', $result->degradations);
         self::assertSame(Support::Approximate, $this->driver()->canDecode(Format::Gif));
     }
 }

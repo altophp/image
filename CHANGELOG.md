@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Return encoded strings from drivers and `Image::bytes()`, ordered byte strings from `ImageSet::bytes()`, and paths from stores. `save()` now returns `void`; remove `Result` and `render()`.
+- Keep `Image::render(): Result` and `ImageSet::render(): list<Result>` for encoded bytes, measured dimensions and diagnostics. Each output reports its own approximations, even when several formats share the same transformed pixels.
+- Add `ImageSet::bytes()` for encoded strings in request order. `Image::bytes()` and `ImageSet::bytes()` skip result collection.
+- `save()` now returns `void`. `store()` returns a path for one image or a list of paths for a set. Stores no longer read cached files to build results.
+- Custom drivers now return encoded strings from `process()` and accept optional source metadata in `canEncode()`. Custom stores return paths from `ensureOne()` and `ensureMany()`.
 - Compose shaping operations in call order and preserve driver identity in cache signatures.
 - Bound source reads, enforce encoding byte ceilings, and hold store locks through cache rechecks and publication.
 - Negotiate ICC preservation against source metadata, reject failed ICC conversion, and remove the unsupported copyright-only metadata policy.

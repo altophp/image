@@ -146,6 +146,14 @@ final class CrossDriverEquivalenceTest extends TestCase
 
         self::assertSame(Support::Approximate, (new GdDriver())->supports($blur));
         self::assertSame(Support::Exact, (new ImagickDriver())->supports($blur));
+
+        $image = Image::open(self::corpus()->path('photo.png'))->fit(120, 120)->blur(3)->png();
+        $gd = $image->using(new GdDriver())->render();
+        $imagick = $image->using(new ImagickDriver())->render();
+
+        self::assertSame(['gd approximated blur sigma 3 with 12 pass(es) of its fixed 3x3 kernel'], $gd->degradations);
+        self::assertTrue($imagick->isExact());
+        self::assertSame('imagick', $image->render()->driver);
     }
 
     /**

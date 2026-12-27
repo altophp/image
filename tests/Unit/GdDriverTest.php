@@ -83,6 +83,17 @@ final class GdDriverTest extends TestCase
         self::assertSame(Support::Approximate, $driver->canEncode(new Encoding(Format::Jpeg, effort: Effort::Best)));
     }
 
+    public function testRenderMeasuresTheRasterReturnedByAnEscape(): void
+    {
+        $result = Image::open(Source::bytes($this->solidPng(10, 8)))
+            ->using(new GdDriver())
+            ->escape(static fn(mixed $handle): \GdImage => (new GdPipeline())->canvas(3, 2, Color::BLACK))
+            ->render();
+
+        self::assertSame('3x2', (string) $result->size());
+        self::assertEquals(Source::bytes($result->bytes)->metadata()->size, $result->size());
+    }
+
     public function testConformingPadsOrCropsToThePromisedSize(): void
     {
         $pipeline = new GdPipeline();

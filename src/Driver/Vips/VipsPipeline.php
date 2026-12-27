@@ -63,13 +63,13 @@ final class VipsPipeline
     /**
      * @param list<OperationInterface> $operations
      *
-     * @return array{Image, list<string>}
+     * @return array{Image, array<int, string>} notes keyed by operation index
      */
     public function run(Image $image, array $operations, Limits $limits = new Limits()): array
     {
         $degradations = [];
 
-        foreach ($operations as $operation) {
+        foreach ($operations as $index => $operation) {
             if ($operation instanceof PortableOperationInterface) {
                 $projected = $operation->project(new Metadata($this->size($image), Format::Png));
                 $limits->checkOutput($projected, 'intermediate ' . $operation::class);
@@ -103,7 +103,7 @@ final class VipsPipeline
             };
 
             if (null !== $note) {
-                $degradations[] = $note;
+                $degradations[$index] = $note;
             }
         }
 

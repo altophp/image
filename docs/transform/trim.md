@@ -27,7 +27,8 @@ Image::open('source-trim.png')
 
 - A zero threshold requires an exact color match.
 - A high threshold can remove content close to the border color.
-- The final size depends on pixels. Before rendering, `size()` returns the source upper bound.
+- The final size depends on pixels. Calling `size()` directly after `trim()` throws
+  `UnmeasurableException`. Use `$image->trim()->render()->size()` for the measured size.
 - An image without a matching border is unchanged.
 
 ## Driver support

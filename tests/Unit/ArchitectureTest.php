@@ -189,7 +189,7 @@ final class ArchitectureTest extends TestCase
     public function testTheSurfaceIsStillTiered(): void
     {
         $stable = [
-            'Image', 'ImageSet', 'Source', 'Metadata', 'Size', 'Limits', 'Transform',
+            'Image', 'ImageSet', 'Source', 'Result', 'Metadata', 'Size', 'Limits', 'Transform',
             'Format', 'Fit', 'Scaling', 'Anchor', 'Focus', 'FocalPoint', 'Color',
             'Effort', 'MetadataPolicy', 'FailOn',
         ];
@@ -223,7 +223,7 @@ final class ArchitectureTest extends TestCase
             'Exception/UnsupportedOperationException',
         ];
 
-        self::assertCount(17, $stable, 'The stable surface changed. Review the permanent promises.');
+        self::assertCount(18, $stable, 'The stable surface changed. Review the permanent promises.');
         self::assertCount(31, $extension, 'The extension surface changed. Review the driver and operation contracts.');
         self::assertCount(7, $integrations, 'The built-in integrations changed.');
         self::assertCount(0, $testing, 'The testing toolkit must remain outside the public source surface.');

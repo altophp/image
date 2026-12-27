@@ -53,6 +53,8 @@ interface DriverInterface
      * Produces every requested output from one source, in the order the Plan lists them.
      *
      * A driver can share one decode across every output in the Plan.
+     * When $plan->onOutput is set, it can also report the measured metadata,
+     * notes keyed by operation index and whether it copied the source bytes.
      *
      * @return list<string> one per requested output, same order
      */
