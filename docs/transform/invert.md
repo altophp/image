@@ -26,4 +26,4 @@ No options.
 
 ## Driver support
 
-GD and Imagick support `invert()` exactly.
+GD, Imagick, and Vips support `invert()` exactly.

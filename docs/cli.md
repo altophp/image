@@ -1,68 +1,93 @@
 # Command line
 
-Composer installs `vendor/bin/image` with ALTO Image. Use it to inspect the
-local image drivers, read image headers, or convert one image.
+Composer installs `vendor/bin/image` with the package. It tells what the
+machine can render, reads image headers, and converts one file with a
+transform string.
 
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `doctor` | Inspect installed drivers and formats |
-| `info <file>...` | Read image headers without decoding |
-| `convert <source> <destination> [transform]` | Transform and write one image |
-
-## `doctor`
-
-Display the PHP version, memory limit, installed drivers, supported formats and
-driver warnings:
-
-```console
-$ vendor/bin/image doctor
+```bash
+vendor/bin/image convert photo.jpg hero.webp "cover=320x240,g:top|sharpen"
 ```
 
-Format support depends on the installed GD and ImageMagick builds. See
-[Drivers](drivers.md) for the selection rules and driver limits.
-
-## `info`
-
-Inspect one or more image files without decoding their pixels:
-
-```console
-$ vendor/bin/image info photo.jpg portrait.png
+```text
+  source         photo.jpg  jpeg 1600x900
+  projected      320x240
+  written        hero.webp
 ```
 
-The command reports the format, stored dimensions, orientation, alpha channel,
-frame count, color space, metadata presence, byte size and source signature.
-It reports whether metadata exists without printing its contents.
+## doctor
 
-## `convert`
+`doctor` prints the PHP version, the memory limit, whether FFI is on, and,
+for each driver, the formats its build reads and writes:
 
-Convert an image using the destination extension as the output format:
-
-```console
-$ vendor/bin/image convert photo.jpg photo.webp
+```bash
+vendor/bin/image doctor
 ```
 
-Pass a serialized transform as the third argument:
+```text
+PHP 8.4.28   memory_limit=-1   ext-ffi=on
 
-```console
-$ vendor/bin/image convert photo.jpg hero.webp "cover=1280x720,g:attention|sharpen"
+DRIVER                 READ                                      WRITE
+imagick                not installed
+vips (8.15.1)          jpeg png webp avif jxl heic tiff gif svg  jpeg png webp jxl tiff gif bmp
+gd                     not installed
+
+WARNINGS
+  vips   animated formats are decoded as a single frame.
 ```
 
-The command reports the source, projected dimensions, selected driver, written
-file and any degradation. See [Transform](transform.md) for transform
-syntax and [encoding](formats.md#encode-output) for output formats.
+Run it on every server you deploy to. When PHP is linked against an external
+libgd, whose pixel buffers sit outside `memory_limit`, `doctor` measures it
+and says so under the GD line.
+
+## info
+
+`info` reads the header of one or more files, with no decoder:
+
+```bash
+vendor/bin/image info portrait.jpg
+```
+
+```text
+portrait.jpg
+  format         jpeg  image/jpeg
+  stored         768x432
+  displayed      432x768
+  orientation    6
+  alpha          no
+  frames         1
+  color space    srgb
+  metadata       exif, iptc or xmp present
+  bytes          24,077
+  signature      ac5c4dd85084c3f0233063e492e0e443
+  read           header only, no decoder involved
+```
+
+`displayed` appears when the EXIF orientation turns the image a quarter turn.
+Without printing their content, `metadata` tells whether EXIF, IPTC, or XMP
+blocks exist. `signature` is the source identity used in derivative names.
+
+## convert
+
+`convert` takes a source, a destination, and an optional
+[transform string](transform.md#transform-strings):
+
+```bash
+vendor/bin/image convert <source> <destination> [transform]
+```
+
+The destination extension sets the output format, with that format's default
+quality. The command prints the source, the projected size, and the written
+path. Running `convert` without arguments prints the usage and the list of
+known operation names.
+
+The command projects the output size before it writes the file. For a
+standalone `trim()`, use [the PHP API](transform/trim.md) to write the
+image without projecting its dimensions.
 
 ## Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| `0` | Success |
-| `1` | Image processing failed |
-| `2` | Unknown command or missing required argument |
-
-For exit code 1, read the reported processing error, check the source path,
-run `doctor` for driver capabilities, and confirm the destination is writable.
-For exit code 2, compare the arguments with the command syntax above before
-retrying. A supported filename extension alone does not establish that the
-installed driver can encode that format.
+- `0`: success.
+- `1`: the image could not be processed. The command prints the exception
+  class and its message, which names the cause and a remedy.
+- `2`: an unknown command or a missing argument. The command prints its
+  usage.

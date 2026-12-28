@@ -44,15 +44,23 @@ Use `vendor/bin/image doctor` to inspect the current machine.
 
 ## Usage
 
-ALTO Image selects Vips automatically after Imagick when it is available. Select it explicitly with `using()`:
+ALTO checks Vips after Imagick during [driver selection](../drivers.md#selection).
+Select Vips explicitly with `using()`.
 
 ```php
 use Alto\Image\Driver\Vips\VipsDriver;
 use Alto\Image\Image;
 
-$bytes = Image::open('photo.jpg')
+$thumbnail = Image::open('photo.jpg')
     ->using(new VipsDriver())
     ->fit(1200, 1200)
-    ->webp()
-    ->bytes();
+    ->webp();
+
+$thumbnail->save('thumbnail.webp');
+
+echo Image::open('thumbnail.webp')->sourceMetadata()."\n";
+```
+
+```text
+webp 1200x675
 ```

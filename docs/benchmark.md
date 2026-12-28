@@ -1,55 +1,49 @@
 # Benchmark harness
 
-`bin/benchmark-image.php` compares equivalent end-to-end transforms across:
+`bin/benchmark-image.php` times ALTO Image against raw libvips and
+ImageMagick on the same two workloads, so you can compare them on your own
+hardware and images.
 
-- ALTO with explicit GD and Imagick drivers (when installed)
-- optional php-vips in-process (`Jcupitt\Vips\Image`)
-- optional ImageMagick CLI (`magick` or `convert`)
-- optional vips CLI (`vips`)
-
-It benchmarks two representative scenarios:
-
-1. JPEG input to one 1200x675 cover WebP output.
-2. JPEG input to six responsive outputs (640/960/1280 in WebP + AVIF).
-
-If you do not provide fixtures, the harness generates a deterministic JPEG
-fixture under the system temp directory.
-
-## Usage
-
-```console
-$ php bin/benchmark-image.php --fixtures=/path/to/fixtures --iterations=15 --batches=8
+```bash
+php bin/benchmark-image.php --fixtures=/path/to/jpegs --iterations=15 --batches=8
 ```
 
-Options:
+The harness runs from a clone of the repository. Progress goes to standard
+error, and the report to standard output.
 
-- `--fixtures=DIR`: directory containing at least one JPEG file.
-- `--iterations=N`: sequential sample count for cold and warm profiles.
-- `--batches=N`: batch count for each concurrency level (`1`, `4`, `8`).
-- `--keep-temp`: keep benchmark output files in temp directories.
+## Workloads
 
-Progress is written to `stderr` as each run or concurrency batch starts, while
-the final report is written to `stdout`.
+- One JPEG to one 1200 by 675 WebP cover.
+- One JPEG to six responsive outputs: 640, 960, and 1280 pixels wide, each in
+  WebP and AVIF.
 
-## Optional php-vips benchmark engine
+## Engines
 
-Install php-vips only when you want to include the in-process libvips benchmark:
+Each engine runs when its dependency is installed:
 
-```console
-$ composer require --dev jcupitt/vips:^2.6
-```
+- ALTO with the GD driver, and ALTO with the Imagick driver;
+- php-vips in the same process, with `jcupitt/vips`;
+- the ImageMagick command line, `magick` or `convert`;
+- the libvips command line, `vips`.
 
-If `Jcupitt\Vips\Image` is not available, the harness skips php-vips cleanly.
-The php-vips engine and `vips` CLI both use the same underlying `libvips`
-installation, so environment/library upgrades affect both engines.
+php-vips and the `vips` command share the installed libvips, so a libvips
+upgrade moves both.
 
-## Reported metrics
+## Options
 
-For each engine and scenario, the harness prints:
+- `--fixtures=DIR` (generated JPEG): a directory holding at least one JPEG.
+  Without it, the harness generates one with GD or Imagick.
+- `--iterations=N` (`7`): sequential samples for the cold and warm profiles.
+- `--batches=N` (`3`): batches for each concurrency level, 1, 4, and 8.
+- `--keep-temp`: keep the output files for inspection.
 
-- profile: `cold` (new process), `warm` (in-process for ALTO/php-vips),
-  and `concurrency-1/4/8` where practical
-- median latency and p95 latency
-- throughput (operations per second)
-- peak memory (child process memory when available)
-- output artifact bytes and measured dimensions
+## Report
+
+For each engine and workload, the report gives:
+
+- the profile: `cold` (a new process per run), `warm` (in process, for ALTO
+  and php-vips), and `concurrency-1`, `-4`, and `-8`;
+- the median and 95th percentile latency;
+- the throughput in operations per second;
+- the peak memory, of the child process when available;
+- the size and dimensions of the outputs.

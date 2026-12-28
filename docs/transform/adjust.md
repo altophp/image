@@ -33,4 +33,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick is exact. GD approximates the requested controls.
+Imagick is exact. GD and Vips approximate the requested controls.

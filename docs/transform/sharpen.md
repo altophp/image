@@ -32,4 +32,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick is exact. GD uses an approximate convolution.
+Imagick is exact. GD and Vips use an approximate convolution.

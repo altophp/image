@@ -1,41 +1,60 @@
 # ALTO Image
 
-ALTO Image builds immutable image requests with predictable output geometry.
-It can inspect and plan work before decoding pixels, then render several
-derivatives from one source decode with GD or Imagick.
+ALTO Image resizes, crops, and converts images in PHP. You describe each
+output as an immutable request. Group requests in an image set to produce
+multiple sizes and formats from one decode.
 
 ```php
 use Alto\Image\Image;
 
-Image::open('photo.jpg')
-    ->cover(800, 450)
-    ->webp(80)
-    ->save('hero.webp');
+$hero = Image::open('photo.jpg')->cover(800, 450)->webp(80);
+
+echo $hero."\n";
+echo $hero->size()."\n";
+
+$hero->save('hero.webp');
+
+echo Image::open('hero.webp')->sourceSize()."\n";
 ```
 
-The source remains unchanged and the saved result measures 800 by 450 pixels.
-Start with the complete first workflow, then choose pages by task.
+```text
+photo.jpg -> cover=800x450 webp q80
+800x450
+800x450
+```
 
-![An 800 by 450 cover generated from the tutorial source](assets/examples/first-cover.webp)
+For this cover, ALTO computes the output dimensions from the source header.
+Operations such as `trim()` need the pixels. Use
+[`render()`](encoding.md#inspect-a-rendered-image) to inspect the result.
+ALTO checks image dimensions before decoding and strips EXIF, IPTC, and XMP
+metadata by default.
 
 ## Documentation
 
-- [Installation](installation.md): install the package and inspect available drivers.
-- [Getting started](getting-started.md): create and verify a first image derivative.
-- [Formats](formats.md): understand known formats and runtime read and write support.
-- [Transform](transform.md): resize, crop, compose, and adjust pixels.
+- [Installation](installation.md): install the package and check what the
+  machine can render.
+- [Getting started](getting-started.md): write a first cover, then three
+  widths of it from one decode.
+
+## Outputs
+
+- [Transform](transform.md): resize, crop, compose, filter, and recolor the
+  pixels.
+- [Encoding](encoding.md): choose the output format, quality, effort, and
+  size ceiling.
+- [Formats](formats.md): the formats ALTO knows, and the ones a driver reads
+  and writes.
 - [Image sets](image-sets.md): render several outputs from one source decode.
-- [Storage](storage.md): save, cache, and reuse image derivatives.
-- [Safety](safety.md): control metadata, resources, and untrusted input.
-- [Analysis](analysis.md): extract colors and compare images perceptually.
-- [Drivers](drivers.md): choose GD, Imagick, or a third-party implementation.
-- [CLI](cli.md): inspect and convert images from the command line.
-- [Benchmark harness](benchmark.md): compare ALTO, php-vips, ImageMagick CLI, and vips on equivalent workflows.
+- [Analysis](analysis.md): extract dominant colors and compare images.
 
-## Boundaries
+## Production
 
-Available formats and exact behavior depend on the selected driver and its
-compiled delegates. Animated inputs are reduced to their first frame. GD does
-not preserve metadata; Imagick support depends on its build. Run
-`vendor/bin/image doctor` on each deployment target before relying on a format
-or optional capability.
+- [Storage](storage.md): save one file, or store derivatives under stable
+  names.
+- [Safety](safety.md): limit untrusted sources and control metadata.
+- [Drivers](drivers.md): how GD, Imagick, and Vips are chosen.
+- [CLI](cli.md): inspect drivers, read headers, and convert files from the
+  terminal.
+- [Errors](errors.md): the exceptions and when each one is thrown.
+- [Benchmark harness](benchmark.md): compare ALTO with libvips and
+  ImageMagick on the same workloads.

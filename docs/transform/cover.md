@@ -1,39 +1,204 @@
 # Cover
 
-`cover()` fills a box and crops the overflow.
-
-## Example
-
-| Source: 768 x 432 | Result: 320 x 240 |
-| --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Covered image](../assets/examples/cover.png) |
+Cover fills a box of an exact size: it scales the image until both sides reach
+the box, then crops what overflows. Use it for thumbnails, cards, and hero
+images, where the frame is fixed and the picture must keep its proportions.
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
-    ->cover(320, 240)
-    ->save('cover.png');
+$photo = Image::open('photo.jpg');
+$photo->cover(320, 240)->save('thumbnail.jpg');
+
+echo Image::open('thumbnail.jpg')->sourceMetadata()."\n";
 ```
 
-## Options
+```text
+jpeg 320x240
+```
 
-| Option | Default | Use |
+The code examples use a 1600 by 900 photo. The illustrations use a test card
+with the same aspect ratio. Vips scales it to 427 by 240, then keeps the
+centered 320 by 240:
+
+| Source | `cover(320, 240)` |
+| --- | --- |
+| ![Test card with a three by three grid of labeled cells](../assets/examples/source-landscape.png) | ![The central part of the test card, 320 by 240](../assets/examples/cover.png) |
+
+## Box
+
+The box is the output size. Give both sides, or one side and a ratio. With a
+single side, the source ratio gives the other one; with a ratio alone, the box
+is the largest one of that ratio the source holds.
+
+```php
+// Continued from the previous snippet.
+echo $photo->cover(320, 240)->size()."\n";
+echo $photo->cover(320)->size()."\n";
+echo $photo->cover(320, ratio: 1.0)->size()."\n";
+echo $photo->cover(ratio: 1.0)->size()."\n";
+```
+
+```text
+320x240
+320x180
+320x320
+900x900
+```
+
+`size()` computes the result from the source header, before any pixel is
+decoded. The ratio is the width divided by the height, so `16 / 9` describes a
+landscape box. With both sides given, `ratio` plays no part and the two
+sides set the box. A ratio on its own lets an [image set](../image-sets.md) derive
+several widths of one shape: `cover(ratio: 16 / 9)->widths(640, 1280)`.
+
+## Crop position
+
+When the scaled image overflows the box, the gravity decides which part stays.
+The default keeps the center. Three kinds of gravity exist:
+
+- an anchor, `Anchor`: one of nine fixed positions, from `Anchor::TopLeft` to
+  `Anchor::BottomRight`;
+- a focal point, `FocalPoint`: the point of interest in coordinates from 0.0
+  to 1.0, measured from the top-left corner; the box centers on it and stops
+  at the image edges;
+- a focus, `Focus`: `Focus::Attention` keeps the area with the strongest
+  changes in brightness, `Focus::Entropy` the area with the most detail.
+
+```php
+// Continued from the previous snippet.
+use Alto\Image\Anchor;
+use Alto\Image\FocalPoint;
+use Alto\Image\Focus;
+
+echo $photo->cover(320, 320, gravity: Anchor::Left)->transform()."\n";
+echo $photo->cover(320, 320, gravity: new FocalPoint(0.9, 0.5))->transform()."\n";
+echo $photo->cover(320, 320, gravity: Focus::Attention)->transform()."\n";
+```
+
+```text
+cover=320x320,g:left
+cover=320x320,g:0.9x0.5
+cover=320x320,g:attention
+```
+
+| Center (default) | `Anchor::Left` | `new FocalPoint(0.9, 0.5)` |
 | --- | --- | --- |
-| `width`, `height` | `null` | Target box |
-| `ratio` | `null` | Target ratio when the box is unresolved |
-| `gravity` | `Anchor::Center` | Crop placement |
-| `scaling` | `Scaling::Down` | Allowed scale direction |
+| ![Center of the test card](../assets/examples/cover-center.png) | ![Left part of the test card](../assets/examples/cover-left.png) | ![Right part of the test card](../assets/examples/cover-focal-point.png) |
 
-`gravity` accepts an `Anchor`, `Focus`, or `FocalPoint`.
+An anchor or a focal point gives the same crop on every driver. A focus is
+resolved by the driver while it renders: the output size stays the one
+`size()` projects, and the position comes from the pixels.
 
-## Edge cases
+## Small sources
 
-- A different source ratio is cropped.
-- A smaller source is not enlarged by default. Use `Scaling::Both` to force the box size.
-- One axis can be omitted. The source ratio supplies the other.
-- Width, height, or ratio must be positive.
+Cover shrinks images and leaves smaller ones at their resolution by default.
+When the source is smaller than the box, the output keeps the box ratio: the
+largest crop of that ratio the source holds. Pass `Scaling::Both` to get the
+exact box whatever the source size.
 
-## Driver support
+```php
+// Continued from the previous snippet.
+use Alto\Image\Scaling;
 
-GD and Imagick support `cover()` exactly.
+echo $photo->cover(2000, 1000)->size()."\n";
+echo $photo->cover(2000, 1000, scaling: Scaling::Both)->size()."\n";
+```
+
+```text
+1600x800
+2000x1000
+```
+
+`Scaling` has four cases. Each one limits the scale; the crop to the box ratio
+always happens:
+
+- `Scaling::Down` (default): shrink a larger source, keep a smaller one at its
+  resolution.
+- `Scaling::Both`: shrink or enlarge to the exact box.
+- `Scaling::Up`: enlarge a smaller source, keep a larger one at its
+  resolution.
+- `Scaling::None`: keep the source resolution and crop to the box ratio.
+
+## Arguments
+
+`cover()` returns a new `Image`, or a new `ImageSet` when called on a set, and
+leaves the request it was called on as it was.
+
+- `width` (`?int`, `null`): box width in pixels, at least 1.
+- `height` (`?int`, `null`): box height in pixels, at least 1.
+- `ratio` (`?float`, `null`): width divided by height, used when a side is
+  missing.
+- `gravity` (`Anchor|FocalPoint|Focus|null`, `Anchor::Center`): the part of the
+  image the crop keeps.
+- `scaling` (`?Scaling`, `Scaling::Down`): the scale directions allowed.
+
+At least one of `width`, `height`, and `ratio` is required.
+
+## Transform string
+
+A cover prints as `cover=` followed by its box and its non-default arguments,
+and `Transform::parse()` reads the same form:
+
+```php
+// Continued from the previous snippet.
+use Alto\Image\Transform;
+
+$transform = Transform::parse('cover=2000x1000,g:top,s:both');
+
+echo $transform."\n";
+echo $photo->transformedBy($transform)->size()."\n";
+```
+
+```text
+cover=2000x1000,g:top,s:both
+2000x1000
+```
+
+- The box comes first, as `WIDTHxHEIGHT`; either side may be empty, as in
+  `x240`.
+- `g`: an anchor in kebab case (`top-left`), a focus (`attention`,
+  `entropy`), or a focal point (`0.9x0.5`).
+- `s`: `down`, `both`, `up`, or `none`.
+- `r`: the ratio as a decimal number, for a box given by its ratio alone, as
+  in `cover=x,r:1.5`.
+
+## Drivers
+
+GD, Imagick, and Vips perform cover exactly. With a `Focus` gravity, each
+driver scores the image its own way: Vips uses the libvips smart crop, GD and
+Imagick score the brightness of a thumbnail. The output size is the same on
+all three.
+
+## Limits and failures
+
+Invalid arguments throw `Alto\Image\Exception\InvalidArgumentException` when
+the request is built, before any file is read:
+
+```php
+// Continued from the previous snippet.
+use Alto\Image\Exception\InvalidArgumentException;
+
+try {
+    $photo->cover(0, 240);
+} catch (InvalidArgumentException $exception) {
+    echo $exception->getMessage()."\n";
+}
+```
+
+```text
+Resize width must be at least 1 pixel, got 0.
+```
+
+- A side under 1 pixel, a ratio that is not a positive finite number, or a
+  call with no width, height, or ratio throws `InvalidArgumentException`.
+- A focal point outside 0.0 to 1.0 throws `InvalidArgumentException` when it
+  is constructed.
+- A transform string with a malformed box, an unknown gravity, or an unknown
+  scaling name throws `InvalidArgumentException` from `Transform::parse()`.
+
+---
+
+Cover gives up part of the image to fill the frame. When every pixel must
+stay visible, [Contain](contain.md) keeps the whole image and pads the rest of
+the box with a background color.

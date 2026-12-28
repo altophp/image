@@ -31,4 +31,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-GD and Imagick support `pixelate()` exactly.
+GD, Imagick, and Vips support `pixelate()` exactly.

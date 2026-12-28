@@ -30,4 +30,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick is exact. GD approximates sigma with repeated fixed-kernel passes.
+Imagick and Vips are exact. GD approximates sigma with repeated fixed-kernel passes.

@@ -41,8 +41,10 @@ Imagick can shrink supported sources during decode to reduce memory use.
 
 ## Usage
 
-ALTO Image selects Imagick first when it is available. Select it explicitly
-with `using()`:
+ALTO checks Imagick first and may choose a different driver when it can
+perform the request more accurately. To convert a TIFF file to WebP with
+Imagick, select the driver with `using()`. Check that your build supports
+both formats with `vendor/bin/image doctor`.
 
 ```php
 use Alto\Image\Driver\Imagick\ImagickDriver;

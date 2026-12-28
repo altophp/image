@@ -34,4 +34,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-GD and Imagick support `overlay()` exactly.
+GD, Imagick, and Vips support `overlay()` exactly.
