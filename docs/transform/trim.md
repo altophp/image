@@ -12,7 +12,7 @@
 use Alto\Image\Image;
 
 Image::open('source-trim.png')
-    ->trim(background: '#f7f5f0')
+    ->trim()
     ->save('trim.png');
 ```
 
@@ -21,7 +21,10 @@ Image::open('source-trim.png')
 | Option | Default | Use |
 | --- | --- | --- |
 | `threshold` | `10` | Per-channel color tolerance, from 0 to 255 |
-| `background` | corner pixel | Color to remove |
+| `background` | top-left pixel | Color to remove |
+
+The sample has a cream border. To select that color explicitly, use
+`trim(background: '#f7f5f0')`.
 
 ## Edge cases
 
@@ -33,4 +36,5 @@ Image::open('source-trim.png')
 
 ## Driver support
 
-GD and Imagick support `trim()` exactly.
+GD, Imagick, and Vips support `trim()`. Vips samples the corner after any
+earlier operations and includes alpha when comparing pixels.

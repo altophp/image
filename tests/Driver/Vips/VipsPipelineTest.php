@@ -165,6 +165,36 @@ final class VipsPipelineTest extends SourceClassTestCase
         self::assertSame('2x2', (string) $pipeline->size($same));
     }
 
+    public function testTrimSamplesTheCornerAfterEarlierOperationsUnlessOverridden(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $path = $this->fixture('card.png', self::solidPng(12, 8, 24, 58, 91));
+        $card = Image::open($path)->using(new VipsDriver())->extend(4, background: '#f7f5f0');
+
+        self::assertSame('12x8', (string) $card->trim()->render()->size());
+        self::assertSame('12x8', (string) $card->trim(background: '#f7f5f0')->render()->size());
+        self::assertSame('20x16', (string) $card->trim(background: 'black')->render()->size());
+    }
+
+    public function testTrimDistinguishesTheBorderByAlphaAndPreservesTheRemainingPixels(): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $path = $this->fixture('white.png', self::solidPng(12, 8, 255, 255, 255, alpha: 128));
+        $card = Image::open($path)->using(new VipsDriver())->extend(4, background: '#ffffff00');
+
+        foreach ([$card->trim(), $card->trim(background: '#ffffff00')] as $request) {
+            $result = $request->render();
+            self::assertSame('12x8', (string) $result->size());
+            self::assertSame([255.0, 255.0, 255.0, 128.0], $this->load($result->bytes)->getpoint(0, 0));
+        }
+    }
+
     public function testTrimHandlesNoTrimAndFullFrameOutcomes(): void
     {
         if (!VipsDriver::isAvailable()) {
