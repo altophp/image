@@ -68,7 +68,7 @@ final readonly class LocalStore implements StoreInterface
             substr($signature, 0, self::SHARD),
             $this->slug($image->name()),
             $signature,
-            $image->metadata()->format->extension(),
+            $image->format()->extension(),
         );
     }
 

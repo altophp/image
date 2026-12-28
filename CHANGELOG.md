@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Both stores now cache trimmed images and `escape()` outputs with an explicit identity. Use `Image::format()` to read the output format without projecting dimensions.
 - Keep `Image::render(): Result` and `ImageSet::render(): list<Result>` for encoded bytes, measured dimensions and diagnostics. Each output reports its own approximations, even when several formats share the same transformed pixels.
 - Add `ImageSet::bytes()` for encoded strings in request order. `Image::bytes()` and `ImageSet::bytes()` skip result collection.
 - `save()` now returns `void`. `store()` returns a path for one image or a list of paths for a set. Stores no longer read cached files to build results.

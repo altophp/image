@@ -58,6 +58,32 @@ final class FlysystemStoreTest extends TestCase
         self::assertFalse($store->has($image));
     }
 
+    public function testPartialHitUsesTheMimeTypeOfTheMissingTrimmedOutput(): void
+    {
+        $driver = new ArrayDriver();
+        $trimmed = Image::open($this->source())->using($driver)->trim();
+        $webp = $trimmed->webp();
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $store = new FlysystemStore($filesystem);
+        $pngPath = $store->path($trimmed);
+        $webpPath = $store->path($webp);
+        self::assertStringEndsWith('.png', $pngPath);
+        self::assertStringEndsWith('.webp', $webpPath);
+
+        $filesystem->expects(self::exactly(2))->method('fileExists')->willReturnMap([
+            [$pngPath, true],
+            [$webpPath, false],
+        ]);
+        $filesystem->expects(self::once())->method('write')->with($webpPath, self::isString(), [
+            'mimetype' => 'image/webp',
+            'visibility' => 'public',
+        ]);
+        $filesystem->expects(self::never())->method('read');
+
+        self::assertSame([$pngPath, $webpPath], $trimmed->and($webp)->store($store));
+        self::assertCount(1, $driver->calls());
+    }
+
     public function testEnsureWritesOnlyMissingImagesAndReadsExistingOnes(): void
     {
         $driver = new ArrayDriver();
@@ -158,7 +184,10 @@ final class FlysystemStoreTest extends TestCase
         $filesystem->expects(self::never())->method('write');
         $store = new FlysystemStore($filesystem);
         $driver = new ArrayDriver();
-        $image = Image::open($this->source())->using($driver)->webp();
+        $image = Image::open($this->source())
+            ->using($driver)
+            ->escape(static fn(mixed $handle): mixed => $handle, identity: 'v1')
+            ->webp();
 
         self::assertSame($store->path($image), $store->ensureOne($image));
         self::assertSame(0, $driver->batches());

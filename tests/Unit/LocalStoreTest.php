@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Alto\Image\Tests\Unit;
 
 use Alto\Image\Exception\StoreException;
+use Alto\Image\Exception\UnmeasurableException;
 use Alto\Image\Image;
 use Alto\Image\Internal\AtomicWriter;
 use Alto\Image\Source;
@@ -59,6 +60,38 @@ final class LocalStoreTest extends TestCase
         self::assertStringEndsWith('.webp', $path);
         self::assertStringContainsString('photo-', $path, 'A path should be greppable by source name.');
         self::assertStringContainsString($image->signature(), $path);
+    }
+
+    public function testTrimmedOutputsAreCachedWithoutProjectingTheirSize(): void
+    {
+        $driver = new ArrayDriver();
+        $store = new LocalStore($this->root);
+        $trimmed = Image::open($this->source())->using($driver)->trim();
+        $webp = $trimmed->webp();
+
+        self::assertStringEndsWith('.png', $store->path($trimmed));
+        self::assertStringEndsWith('.webp', $store->path($webp));
+        self::assertFalse($store->has($webp));
+        self::assertSame(0, $driver->batches());
+
+        $paths = $trimmed->and($webp)->store($store);
+        self::assertSame([$store->path($trimmed), $store->path($webp)], $paths);
+        self::assertSame(1, $driver->batches());
+        self::assertTrue($store->has($webp));
+        self::assertSame($paths[1], $webp->store($store));
+        self::assertSame(1, $driver->batches());
+    }
+
+    public function testAnEscapeNeedsAnIdentityForStorage(): void
+    {
+        $store = new LocalStore($this->root);
+        $image = Image::open($this->source());
+        $escape = static fn(mixed $handle): mixed => $handle;
+
+        self::assertStringEndsWith('.png', $store->path($image->escape($escape, identity: 'v1')));
+        $this->expectException(UnmeasurableException::class);
+        $this->expectExceptionMessage('Cannot sign');
+        $image->escape($escape)->store($store);
     }
 
     public function testTheFilesystemRootIsNotAStoreDestination(): void
