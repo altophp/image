@@ -257,6 +257,10 @@ final class Source implements \Stringable
 
             $head = $this->head($wanted);
             $read = \strlen($head);
+            if (null !== $length && (str_starts_with($head, "II\x2A\x00") || str_starts_with($head, "MM\x00\x2A"))) {
+                return $this->metadata = HeaderReader::readTiff($head, $length, $this->origin(), $this->readRange(...));
+            }
+
             $metadata = HeaderReader::tryRead($head, $length ?? $read);
 
             if (null !== $metadata) {
@@ -298,6 +302,22 @@ final class Source implements \Stringable
     public function __toString(): string
     {
         return $this->origin();
+    }
+
+    /**
+     * @param positive-int $length
+     */
+    private function readRange(int $offset, int $length): string
+    {
+        if (null !== $this->buffer) {
+            return substr($this->buffer, $offset, $length);
+        }
+
+        if (null !== $this->head && $offset + $length <= \strlen($this->head)) {
+            return substr($this->head, $offset, $length);
+        }
+
+        return (string) @file_get_contents((string) $this->path, false, null, $offset, $length);
     }
 
     /**
