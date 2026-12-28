@@ -76,6 +76,21 @@ final class ImagickDriverTest extends TestCase
         );
     }
 
+    public function testATiffWrittenByImagickCanBeReopenedAndResized(): void
+    {
+        $driver = new ImagickDriver();
+        if (Support::No === $driver->canEncode(new Encoding(Format::Tiff))) {
+            self::markTestSkipped('ImageMagick has no TIFF delegate.');
+        }
+
+        $path = $this->directory . '/photo.tiff';
+        Image::open(Source::bytes($this->image(400, 225)->getImagesBlob()))->using($driver)->save($path);
+
+        $photo = Image::open($path)->using($driver);
+        self::assertSame('400x225', (string) $photo->sourceSize());
+        self::assertSame('160x90', (string) $photo->fit(160)->png()->render()->size());
+    }
+
     public function testPlacementConformAndNoopOperationsAreExplicit(): void
     {
         $pipeline = new ImagickPipeline();

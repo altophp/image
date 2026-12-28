@@ -33,6 +33,8 @@ final class HeaderReader
      */
     public const int HEAD = 4096;
 
+    private const int MAX_HEAD = 262144;
+
     /**
      * What to try when the first read was not enough.
      *
@@ -42,7 +44,7 @@ final class HeaderReader
      *
      * @var list<int>
      */
-    public const array HEADS = [4096, 65536, 262144];
+    public const array HEADS = [self::HEAD, 65536, self::MAX_HEAD];
 
     /**
      * The bit widths of a JXL U32 field, selected by two preceding bits.
@@ -54,6 +56,49 @@ final class HeaderReader
     public static function read(string $head, string $origin, ?int $bytes = null): Metadata
     {
         return self::tryRead($head, $bytes) ?? throw CorruptImageException::unreadableHeader($origin);
+    }
+
+    /**
+     * Classic TIFF can put its first image file directory after the pixels.
+     * Read only the directory, even when it lies beyond the header probe.
+     *
+     * @param \Closure(int, positive-int): string $readRange
+     */
+    public static function readTiff(string $head, int $bytes, string $origin, \Closure $readRange): Metadata
+    {
+        if (\strlen($head) < 8) {
+            throw CorruptImageException::unreadableHeader($origin);
+        }
+
+        [$short, $long] = 'II' === substr($head, 0, 2) ? ['v', 'V'] : ['n', 'N'];
+        $offset = unpack($long, $head, 4)[1] ?? null;
+        if (!\is_int($offset) || $offset < 8 || $offset > $bytes - 2) {
+            throw CorruptImageException::unreadableHeader($origin);
+        }
+
+        $count = $readRange($offset, 2);
+        $entries = 2 === \strlen($count) ? (unpack($short, $count)[1] ?? null) : null;
+        if (!\is_int($entries) || $entries < 1) {
+            throw CorruptImageException::unreadableHeader($origin);
+        }
+
+        // The directory has 12 bytes per entry and one next-directory pointer.
+        // Count the initial probe and the two-byte entry count against the budget.
+        $length = 12 * $entries + 4;
+        if ($length > self::MAX_HEAD - self::HEAD - 2 || $length > $bytes - $offset - 2) {
+            throw CorruptImageException::unreadableHeader($origin);
+        }
+
+        $directory = $readRange($offset + 2, $length);
+        if (\strlen($directory) !== $length) {
+            throw CorruptImageException::unreadableHeader($origin);
+        }
+
+        // Width, height and orientation are inline. Rebase IFD0 for the existing
+        // readers without allocating padding up to the original file offset.
+        $probe = substr($head, 0, 4) . pack($long, 8) . $count . $directory;
+
+        return self::viaGetImageSize($probe, $bytes) ?? throw CorruptImageException::unreadableHeader($origin);
     }
 
     public static function tryRead(string $head, ?int $bytes = null): ?Metadata

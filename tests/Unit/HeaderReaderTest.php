@@ -29,6 +29,26 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ExifReader::class)]
 final class HeaderReaderTest extends TestCase
 {
+    public function testLateTiffDirectoryReadsAreBoundedAndMustBeComplete(): void
+    {
+        $offset = 4320008;
+        $head = "II\x2A\x00" . pack('V', $offset);
+        $reads = [];
+        $read = static function (int $at, int $length) use (&$reads): string {
+            $reads[] = [$at, $length];
+
+            return 2 === $length ? pack('v', 3) : '';
+        };
+
+        try {
+            HeaderReader::readTiff($head, $offset + 256, 'photo.tiff', $read);
+            self::fail('A short directory read was accepted.');
+        } catch (\Alto\Image\Exception\CorruptImageException $error) {
+            self::assertStringContainsString('photo.tiff', $error->getMessage());
+            self::assertSame([[$offset, 2], [$offset + 2, 40]], $reads);
+        }
+    }
+
     public function testItReadsAPngFromItsFirstThirtyBytes(): void
     {
         $metadata = HeaderReader::read($this->png(1200, 800), 'inline');

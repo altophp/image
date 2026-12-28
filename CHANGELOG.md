@@ -9,6 +9,7 @@
 - Custom drivers now return encoded strings from `process()` and accept optional source metadata in `canEncode()`. Custom stores return paths from `ensureOne()` and `ensureMany()`.
 - Compose shaping operations in call order and preserve driver identity in cache signatures.
 - Bound source reads, enforce encoding byte ceilings, and hold store locks through cache rechecks and publication.
+- Read dimensions and orientation from classic TIFF files whose first image directory follows the pixel data.
 - Negotiate ICC preservation against source metadata, reject failed ICC conversion, and remove the unsupported copyright-only metadata policy.
 - Preserve per-pixel overlay transparency when applying opacity with GD and Imagick.
 - Move internal test support out of the distributed source tree.

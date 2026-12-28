@@ -13,19 +13,24 @@ declare(strict_types=1);
 
 namespace Alto\Image\Tests\Unit;
 
+use Alto\Image\Exception\CorruptImageException;
 use Alto\Image\Exception\InvalidArgumentException;
+use Alto\Image\Exception\LimitExceededException;
 use Alto\Image\Exception\SourceNotFoundException;
 use Alto\Image\Format;
 use Alto\Image\Internal\Fingerprint;
+use Alto\Image\Internal\HeaderReader;
 use Alto\Image\Source;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Probing goes through head(), never through contents().
+ * Metadata probes use bounded reads and preserve the original source.
  */
 #[CoversClass(Source::class)]
 #[CoversClass(Fingerprint::class)]
+#[CoversClass(HeaderReader::class)]
 final class SourceTest extends TestCase
 {
     private string $directory = '';
@@ -55,6 +60,75 @@ final class SourceTest extends TestCase
         self::assertSame('1200x800', (string) $source->metadata()->size);
         self::assertSame(1_000_000 + 45, $source->metadata()->bytes);
         self::assertSame(4096, \strlen($source->head()));
+    }
+
+    #[DataProvider('tiffDirectories')]
+    public function testTiffReadsTheFirstDirectoryAtItsDeclaredOffset(string $order, int $offset): void
+    {
+        [$short, $long] = 'II' === $order ? ['v', 'V'] : ['n', 'N'];
+        $header = $order . pack($short . $long, 42, $offset);
+        $bytes = str_pad($header, $offset, "\0") . pack($short, 3)
+            . pack($short . $short . $long . $long, 256, 4, 1, 1600)
+            . pack($short . $short . $long . $short . $short, 257, 3, 1, 900, 0)
+            . pack($short . $short . $long . $short . $short, 274, 3, 1, 6, 0)
+            . pack($long, 0);
+        $path = $this->write('photo.tif', $bytes);
+        $stream = fopen($path, 'rb');
+        self::assertIsResource($stream);
+
+        try {
+            foreach ([Source::file($path), Source::bytes($bytes), Source::stream($stream)] as $source) {
+                $metadata = $source->metadata();
+                self::assertSame(Format::Tiff, $metadata->format);
+                self::assertSame('1600x900', (string) $metadata->size);
+                self::assertSame(6, $metadata->orientation);
+                self::assertSame(\strlen($bytes), $metadata->bytes);
+                self::assertSame($header, $source->head(8));
+                self::assertSame($bytes, $source->contents());
+            }
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function tiffDirectories(): iterable
+    {
+        yield 'inline' => ['II', 8];
+        yield 'crosses the first probe boundary' => ['MM', 4070];
+        yield 'late little-endian' => ['II', 270008];
+        yield 'late big-endian' => ['MM', 270008];
+    }
+
+    public function testTiffByteLimitAppliesBeforeReadingTheDirectory(): void
+    {
+        $source = Source::bytes("II\x2A\x00" . pack('V', 270008) . str_repeat("\0", 270008));
+        $this->expectException(LimitExceededException::class);
+        $source->metadata(262144);
+    }
+
+    #[DataProvider('invalidTiffDirectories')]
+    public function testInvalidTiffDirectoryIsRejected(string $bytes): void
+    {
+        $this->expectException(CorruptImageException::class);
+        Source::bytes($bytes)->metadata();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidTiffDirectories(): iterable
+    {
+        $magic = "II\x2A\x00";
+        yield 'truncated offset' => [$magic . "\0"];
+        yield 'inside header' => [$magic . pack('Vv', 4, 3)];
+        yield 'empty directory' => [$magic . pack('Vv', 8, 0)];
+        yield 'no dimensions' => [$magic . pack('Vv', 8, 1) . str_repeat("\0", 16)];
+        yield 'past end' => [$magic . "\xFF\xFF\xFF\xFF\0\0"];
+        yield 'truncated directory' => [$magic . pack('Vv', 8, 3) . str_repeat("\0", 12)];
+        yield 'oversized directory' => [$magic . pack('Vv', 8, 30000) . str_repeat("\0", 360004)];
     }
 
     public function testAMissingFileSaysWhichKindOfMissing(): void
