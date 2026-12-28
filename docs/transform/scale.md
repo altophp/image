@@ -33,4 +33,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-GD and Imagick support `scale()` exactly.
+GD, Imagick, and Vips support `scale()` exactly.

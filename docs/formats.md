@@ -1,140 +1,129 @@
 # Image formats
 
-ALTO Image recognizes a stable set of image formats, but recognition does not
-mean that the installed driver can decode or encode every one. Check the four
-distinct capabilities before choosing a workflow:
-
-- **Known** means `Format` represents the format and its common extensions and
-  media type.
-- **Detectable** means ALTO can identify and inspect a supported source header.
-- **Readable** means the selected GD or Imagick build can decode its pixels.
-- **Writable** means that build can encode a requested output.
-
-Run the deployment's capability check for the authoritative read and write
-lists:
-
-```console
-$ vendor/bin/image doctor
-```
-
-## Supported formats
-
-| Format | Common input names | Alpha | Animation | Notes |
-| --- | --- | --- | --- | --- |
-| JPEG | `.jpg`, `.jpeg`, `.jpe`, `.jfif` | No | No | Widely readable and writable; quality is lossy. |
-| PNG | `.png` | Yes | No | Lossless output; metadata support depends on the driver. |
-| WebP | `.webp` | Yes | Yes | Build-dependent read and write support; Imagick can preserve animation. |
-| AVIF | `.avif`, `.avifs` | Yes | Yes | Requires a matching GD build or ImageMagick delegate. |
-| JPEG XL | `.jxl` | Yes | Yes | Known by ALTO; current driver support depends on installed delegates. |
-| HEIC | `.heic`, `.heif`, `.hif` | Yes | Yes | Imagick only when its ImageMagick build has a HEIC delegate. |
-| TIFF | `.tif`, `.tiff` | Yes | No | Imagick support depends on its ImageMagick delegates. |
-| GIF | `.gif` | Yes | Yes | Imagick preserves animation; GD uses the first input frame. |
-| BMP | `.bmp`, `.dib` | No | No | GD support depends on its build; Imagick depends on delegates. |
-| SVG | `.svg`, `.svgz` | Yes | No | Vector source; Imagick rasterizes it at its declared size. GD refuses it. |
-
-Animation in the table describes the file format. Imagick coalesces animated
-input and applies the pipeline to every frame when the output format supports
-animation. A static output and every GD output use the first frame. Delegate
-support still determines whether Imagick can read and write a particular
-animated format. SVG can be detected and planned without implying that a
-raster driver is available.
-
-## Select a format
-
-`Format::of()` accepts a format name, extension, or media type. It normalizes
-aliases such as `jpg`, `.tiff`, and `image/svg+xml`:
+ALTO Image knows ten image formats, from JPEG to SVG. Knowing a format lets it
+read the file header and describe the format; reading and writing the pixels
+depend on the driver installed on the machine.
 
 ```php
 use Alto\Image\Format;
 
 $format = Format::of('image/webp');
 
-echo $format->extension(); // webp
-echo $format->mime();      // image/webp
+echo $format->value."\n";
+echo $format->extension()."\n";
+echo $format->mime()."\n";
+echo $format->defaultQuality()."\n";
 ```
 
-The enum also exposes `supportsAlpha()`, `supportsAnimation()`, `isVector()`,
-`isLossy()`, and a format-specific `defaultQuality()`.
+```text
+webp
+webp
+image/webp
+80
+```
 
-## Check the active driver
+`Format::of()` accepts a format name, an extension with or without its dot,
+or a media type, in any case: `jpg`, `.tiff`, `JPEG`, and `image/svg+xml` all
+resolve. An unknown value throws `InvalidArgumentException`;
+`Format::tryFromExtension()` and `Format::tryFromMime()` return `null`
+instead.
 
-Driver capabilities are discovered at runtime. `Capabilities::$reads` and
-`Capabilities::$writes` contain the exact `Format` cases available in that
-installed build. A filename extension alone does not prove read or write
-support.
+## Known formats
 
-Use [Drivers](drivers.md) to compare GD and Imagick.
+| Format | Extensions | Alpha | Animation |
+| --- | --- | --- | --- |
+| JPEG | `jpg`, `jpeg`, `jpe`, `jfif` | No | No |
+| PNG | `png` | Yes | No |
+| WebP | `webp` | Yes | Yes |
+| AVIF | `avif`, `avifs` | Yes | Yes |
+| JPEG XL | `jxl` | Yes | Yes |
+| HEIC | `heic`, `heif`, `hif` | Yes | Yes |
+| TIFF | `tif`, `tiff` | Yes | No |
+| GIF | `gif` | Yes | Yes |
+| BMP | `bmp`, `dib` | No | No |
+| SVG | `svg`, `svgz` | Yes | No |
 
-## Encode output
+Alpha and animation describe what the file format can hold. Each case also
+answers `isLossy()`, `isVector()`, and `defaultQuality()`, the quality used
+when you set none: 82 for JPEG and TIFF, 80 for WebP, 75 for JPEG XL, 55 for
+AVIF and HEIC.
 
-Encoding selects the output format and its compression settings.
+## Headers
 
-### Named formats
+ALTO determines the format from the bytes and reads the dimensions and
+orientation without decoding pixels. The filename extension can differ from
+the actual format.
 
-Use a named method for common settings:
+For classic TIFF files, the first image directory can follow the pixel data.
+ALTO reads the directory at the offset recorded in the header. File probes
+read at most 256 KiB for TIFF metadata, even when the directory is several
+megabytes into the file. Stream sources are buffered within the configured
+[`maxBytes` limit](safety.md#limits).
 
 ```php
-use Alto\Image\Effort;
 use Alto\Image\Image;
 
-$image = Image::open('photo.png')
-    ->fit(1600, 1600)
-    ->webp(quality: 82, effort: Effort::Best);
+// A JPEG photo saved under a .png name.
+copy('photo.jpg', 'upload.png');
+
+$metadata = Image::open('upload.png')->sourceMetadata();
+
+echo $metadata->format->value."\n";
+echo $metadata->size."\n";
 ```
 
-Available methods are `jpeg()`, `png()`, `webp()`, and `avif()`.
+```text
+jpeg
+1600x900
+```
 
-### Full configuration
+`sourceMetadata()` describes the source as displayed: a JPEG stored in
+landscape with an EXIF rotation reports its portrait size and orientation 1.
+`metadata()` projects the output when its dimensions are known. Some metadata
+is estimated from the header. For example, an animation can be detected
+without counting all its frames.
 
-Use `encode()` for byte limits, progressive JPEG, or lossless output:
+## Read and write support
+
+Each driver reads and writes the formats its build was compiled with: GD
+through its bundled libraries, Imagick through ImageMagick delegates, Vips
+through libvips loaders and savers. A driver can read a format it cannot
+write: the same libvips build may load AVIF and lack an AVIF saver.
+
+`vendor/bin/image doctor` prints both lists for every driver. In code, a
+driver's `capabilities()` returns them as `Format` cases:
 
 ```php
+use Alto\Image\Driver\Vips\VipsDriver;
 use Alto\Image\Format;
-use Alto\Image\Image;
 
-$image = Image::open('photo.png')->encode(
-    format: Format::Webp,
-    quality: 82,
-    maxBytes: 200_000,
-);
+$capabilities = (new VipsDriver())->capabilities();
+
+echo implode(' ', array_map(fn (Format $format): string => $format->value, $capabilities->writes))."\n";
+var_dump($capabilities->canWrite(Format::Avif));
 ```
 
-A byte limit can require several encoding passes. Use `encode()` with another
-`Format` case when the selected [driver](drivers.md) reports it as writable
-through `vendor/bin/image doctor`.
-
-The complete encoding request includes the format, quality, effort, metadata
-policy, byte limit, progressive mode, lossless mode, and driver-specific
-options. The request remains immutable when one of these settings changes.
-
-An encoding byte ceiling is a hard limit: the driver throws if it cannot meet
-it. Lossy formats may reduce quality; lossless output and formats such as PNG
-are encoded once and checked without discarding image information.
-
-## Inspect a rendered image
-
-Use `bytes()` for an encoded string. Use `render()` when you also need the
-final dimensions or driver diagnostics. For example, trimming a border
-requires reading the pixels to find its width.
-
-```php
-use Alto\Image\Image;
-
-$result = Image::open('photo.jpg')->trim()->webp(80)->render();
-
-echo $result->size().' '.$result->format()->value.' '.$result->length()." bytes\n";
-
-foreach ($result->degradations as $note) {
-    echo $note."\n";
-}
+```text
+jpeg png webp jxl tiff gif bmp
+bool(false)
 ```
 
-The `Result` holds the encoded string in `$result->bytes`. Reuse it to avoid
-rendering twice. `$result->metadata` includes the measured size and byte count.
-`$result->dataUri()` builds a data URI from the same bytes.
+This output comes from a libvips 8.15 build that lacks an AVIF saver.
+Without libvips, both lists come back empty: install it to fill them.
+Requests need no such check: when no installed driver can read the source or write the output, rendering throws
+`UnsupportedOperationException` before decoding, with each driver's refusal.
 
-`$result->driver` names the selected driver. `$result->duration` is the elapsed
-time in seconds. `$result->copied` is true when the driver passed the source
-bytes through unchanged. `$result->isExact()` is true when there are no
-reported approximations. For instance, GD reports how many passes of its
-fixed blur kernel it used to approximate a requested sigma.
+## Vector and animated sources
+
+An SVG source is rasterized at the size its header declares, by Imagick, or
+by Vips when libvips is built with librsvg. With GD alone, convert SVG files
+before opening them.
+
+An animated source keeps its frames only with Imagick and an output format
+that holds animation: each operation then runs on every frame. Vips, GD, and
+any static output take the first frame.
+
+---
+
+The output format is part of the request: [Encoding](encoding.md) chooses it,
+with its quality, its effort, and a size ceiling.

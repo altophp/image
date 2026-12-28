@@ -36,4 +36,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-GD and Imagick support `resize()` exactly.
+GD, Imagick, and Vips support `resize()` exactly.

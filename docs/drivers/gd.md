@@ -39,8 +39,8 @@ Keep `Limits::maxPixels` enabled for untrusted images.
 
 ## Usage
 
-ALTO Image selects GD automatically when Imagick is unavailable. Select it for
-one request with `using()`:
+ALTO checks GD after Imagick and Vips during [driver selection](../drivers.md#selection).
+Select GD for one request with `using()`.
 
 ```php
 use Alto\Image\Driver\Gd\GdDriver;

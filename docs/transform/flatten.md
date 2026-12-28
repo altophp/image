@@ -31,4 +31,4 @@ Image::open('source-transparent.png')
 
 ## Driver support
 
-GD and Imagick support `flatten()` exactly.
+GD, Imagick, and Vips support `flatten()` exactly.

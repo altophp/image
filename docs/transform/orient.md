@@ -32,4 +32,4 @@ No options.
 
 ## Driver support
 
-GD and Imagick support `orient()` exactly.
+GD, Imagick, and Vips support `orient()` exactly.

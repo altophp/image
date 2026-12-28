@@ -31,4 +31,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick is exact. GD approximates tint with grayscale and colorization filters.
+Imagick is exact. GD approximates tint with grayscale and colorization filters; Vips approximates it too.

@@ -32,4 +32,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-GD and Imagick support `stretch()` exactly.
+GD, Imagick, and Vips support `stretch()` exactly.

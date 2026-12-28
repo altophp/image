@@ -35,4 +35,4 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-GD and Imagick support `extend()` exactly.
+GD, Imagick, and Vips support `extend()` exactly.

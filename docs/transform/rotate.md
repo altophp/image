@@ -27,9 +27,9 @@ Image::open('source-landscape.png')
 
 - Angles are normalized between 0 and 360 degrees.
 - Quarter turns swap width and height when needed.
-- Other angles enlarge both axes.
+- Other angles use the bounding box of the rotated image.
 - The angle must be finite.
 
 ## Driver support
 
-GD is exact. Imagick is exact for quarter turns and approximate for other angles.
+GD is exact. Imagick and Vips are exact for quarter turns and approximate for other angles.

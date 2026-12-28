@@ -30,4 +30,4 @@ No options.
 
 ## Driver support
 
-GD and Imagick support both flips exactly.
+GD, Imagick, and Vips support both flips exactly.

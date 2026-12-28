@@ -15,203 +15,76 @@ geometry and one decode for multiple derivatives.
   <a href="https://github.com/sponsors/smnandre"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/smnandre?logo=githubsponsors&amp;logoColor=00B7FF&amp;label=%20Sponsor&amp;labelColor=050608&amp;color=00B7FF"></a>
 </p>
 
-## Quick start
-
-```php
-use Alto\Image\Image;
-
-Image::open('photo.jpg')
-    ->cover(800, 450)
-    ->webp(80)
-    ->save('hero.webp');
-```
-
-Drivers are detected automatically and safe input limits are applied before
-decoding.
-
-`Image` represents one source and one requested output. `ImageSet` represents
-several outputs from that source and renders them together. Both are immutable
-and hold no decoded pixels.
-
-Header inspection, projected dimensions, signatures and derivative paths need
-no image extension. Rendering uses GD or Imagick.
-
-## Features
-
-- Crop by coordinates, anchor, focal point, attention or entropy.
-- Preserve ICC profiles or convert pixels to another color space with Imagick.
-- Transform animated images frame by frame with Imagick.
-- Produce several sizes and formats from one source decode.
-- Use [`render()`](docs/formats.md#inspect-a-rendered-image) to inspect the encoded
-  bytes, final dimensions, driver, elapsed time and approximations for each output.
-- Read files, encoded bytes and streams. Write files or storage backends.
-- Encode common raster formats supported by the selected driver. Controls
-  include quality, effort, byte limits, progressive output and lossless output.
-- Extract dominant colors and compare images with perceptual hashes.
-
-See [crop](docs/transform/crop.md),
-[color profile conversion](docs/transform/color-profile.md),
-[encoding](docs/formats.md#encode-output), [drivers](docs/drivers.md) and
-[analysis](docs/analysis.md).
+![WebP cover generated from the sample image](docs/assets/examples/first-cover.webp)
 
 ## Installation
-
-Install ALTO Image with Composer:
 
 ```bash
 composer require alto/image
 ```
 
-ALTO Image requires PHP 8.3 or later. Rendering requires ext-gd or
-ext-imagick.
+ALTO Image requires PHP 8.3 or later. Rendering uses GD, Imagick, or libvips
+with FFI and `jcupitt/vips`. Run `vendor/bin/image doctor` to check which
+formats your installation can read and write.
 
-Inspect the available formats and local extension configuration with:
+## Quick Start
 
-```bash
-vendor/bin/image doctor
-```
-
-## Command line
-
-Composer installs `vendor/bin/image` with three subcommands:
-
-| Command | Purpose |
-| --- | --- |
-| [`image doctor`](docs/cli.md#doctor) | Inspect installed drivers and formats |
-| [`image info`](docs/cli.md#info) | Read image headers without decoding |
-| [`image convert`](docs/cli.md#convert) | Transform and write one image |
-
-Run them through `vendor/bin/image`. See the
-[command-line reference](docs/cli.md) for arguments, examples and exit
-codes.
-
-## Multiple outputs
-
-Create a responsive image set and write it to a local derivative store:
+Save the [sample image](docs/assets/examples/first-source.png) as
+`first-source.png` next to this script. Run it from your project directory
+with a driver that supports PNG input and WebP output.
 
 ```php
-use Alto\Image\Format;
+<?php
+
+require __DIR__.'/vendor/autoload.php';
+
 use Alto\Image\Image;
 
-$paths = Image::open('photo.jpg')
-    ->cover(ratio: 16 / 9)
-    ->widths(640, 960, 1280)
-    ->formats(Format::Webp, Format::Avif)
-    ->store('public/media');
+$hero = Image::open('first-source.png')->cover(800, 450)->webp(80);
+
+echo $hero->size()."\n";
+$hero->save('hero.webp');
 ```
 
-The resulting `ImageSet` contains six images in the requested order. Missing
-outputs are rendered together with one source decode. `store()` returns their ordered paths.
-
-Combine outputs with different shapes or qualities using `and()`:
-
-```php
-use Alto\Image\Image;
-
-$source = Image::open('upload.jpg');
-
-$paths = $source->cover(1600, 900)->webp(82)
-    ->and($source->cover(600, 400)->webp(80))
-    ->and($source->cover(160, 160)->webp(75))
-    ->store('public/media');
+```text
+800x450
 ```
 
-## Transformations
+`size()` reads the source header. `save()` decodes the pixels, crops the
+image, and writes the WebP cover shown above. By default, ALTO preserves
+the color profile and removes EXIF, IPTC, and XMP metadata.
 
-Named methods cover common geometry and encoding operations:
+## Features
 
-```php
-use Alto\Image\Image;
-
-$image = Image::open('photo.jpg')
-    ->fit(1600, 1600)
-    ->sharpen()
-    ->webp(80);
-
-$size = $image->size();
-$key = $image->signature();
-$bytes = $image->bytes();
-```
-
-Transforms can also be parsed from their stable string representation:
-
-```php
-use Alto\Image\Image;
-use Alto\Image\Transform;
-
-$transform = Transform::parse('cover=1280x720,g:top-right|sharpen');
-$bytes = Image::open('photo.jpg')
-    ->transformedBy($transform)
-    ->webp()
-    ->bytes();
-```
-
-## Storage
-
-Pass a directory directly for local storage, or use a store object when the
-application needs paths, pruning or another backend:
-
-```php
-use Alto\Image\Image;
-use Alto\Image\Store\LocalStore;
-
-$store = new LocalStore('public/media');
-$image = Image::open('photo.jpg')->cover(800, 450)->webp();
-
-$path = $store->path($image);
-$path = $image->store($store);
-$removed = $store->prune(new DateTimeImmutable('-30 days'));
-```
-
-`FlysystemStore` supports Flysystem adapters. Custom stores implement
-`Store\StoreInterface`.
-
-## Metadata and safety
-
-EXIF, IPTC and XMP are stripped by default, so GPS coordinates in an uploaded
-photograph do not reach a browser by accident. The ICC color profile is kept so
-the pixels retain their meaning. Use `withMetadata()` to remove the profile too,
-or `keepMetadata()` to retain all supported metadata.
-
-```php
-use Alto\Image\Image;
-use Alto\Image\Limits;
-
-Image::open($upload)
-    ->within(new Limits(maxPixels: 20_000_000))
-    ->fit(1600, 1600)
-    ->webp()
-    ->save($destination);
-```
-
-Read the [image safety guide](docs/safety.md) before processing untrusted paths or
-transform strings. Limit user-supplied transformations to the operations the endpoint
-needs:
-
-```php
-use Alto\Image\Transform;
-
-$transform = Transform::parse(
-    $value,
-    only: ['cover', 'crop', 'sharpen'],
-);
-```
+- Resize, crop, rotate, compose, filter, and recolor, as a chain of
+  operations that prints as a stable transform string.
+- Crop by anchor, focal point, attention, or entropy.
+- Render several sizes and formats from one source decode, into a store that
+  names each file after its request.
+- Use `render()` to inspect the encoded bytes, final dimensions, driver,
+  elapsed time and any approximations for each output.
+- Encode JPEG, PNG, WebP, AVIF, and the other formats a driver writes, with
+  quality, effort, lossless output, and a size ceiling.
+- Keep or convert ICC color profiles with Imagick or Vips. Imagick also
+  preserves animation when the output format supports it.
+- Extract dominant colors and compare images with perceptual hashes.
 
 ## Documentation
 
-- [Documentation index](docs/index.md)
+- [Overview](docs/index.md)
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
-- [Image formats](docs/formats.md)
 - [Transform images](docs/transform.md)
+- [Encoding](docs/encoding.md)
+- [Image formats](docs/formats.md)
 - [Image sets](docs/image-sets.md)
+- [Image analysis](docs/analysis.md)
 - [Storage](docs/storage.md)
 - [Image safety](docs/safety.md)
-- [Image analysis](docs/analysis.md)
 - [Drivers](docs/drivers.md)
 - [Command line](docs/cli.md)
-- [Benchmark harness](docs/benchmark.md)
 - [Image errors](docs/errors.md)
+- [Benchmark harness](docs/benchmark.md)
 
 ## Contributing
 

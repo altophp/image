@@ -31,4 +31,6 @@ Image::open('source-landscape.png')
 
 ## Driver support
 
-Imagick requires LCMS. GD does not support color-profile conversion.
+Imagick requires LCMS. Vips converts to `srgb`, `gray`, and `cmyk`, and to
+profile files when libvips has `icc_transform`. GD has no color-profile
+conversion: use Imagick or Vips.
