@@ -1,34 +1,67 @@
 # Changelog
 
-## Unreleased
-
-- Both stores now cache trimmed images and `escape()` outputs with an explicit identity. Use `Image::format()` to read the output format without projecting dimensions.
-- Keep `Image::render(): Result` and `ImageSet::render(): list<Result>` for encoded bytes, measured dimensions and diagnostics. Each output reports its own approximations, even when several formats share the same transformed pixels.
-- Add `ImageSet::bytes()` for encoded strings in request order. `Image::bytes()` and `ImageSet::bytes()` skip result collection.
-- `save()` now returns `void`. `store()` returns a path for one image or a list of paths for a set. Stores no longer read cached files to build results.
-- Custom drivers now return encoded strings from `process()` and accept optional source metadata in `canEncode()`. Custom stores return paths from `ensureOne()` and `ensureMany()`.
-- Compose shaping operations in call order and preserve driver identity in cache signatures.
-- Bound source reads, enforce encoding byte ceilings, and hold store locks through cache rechecks and publication.
-- Read dimensions and orientation from classic TIFF files whose first image directory follows the pixel data.
-- Negotiate ICC preservation against source metadata, reject failed ICC conversion, and remove the unsupported copyright-only metadata policy.
-- Preserve per-pixel overlay transparency when applying opacity with GD and Imagick.
-- Move internal test support out of the distributed source tree.
-- Run on 32-bit PHP builds, such as WebAssembly ones: color constants and parsed colors stay integers. Add `Color::BLACK` and `Color::WHITE`.
-- Decode a shrunk JPEG at the size the plan projected with ImageMagick 7.1.2 and later, and read the file in full when a decoder picks another size.
-- The `colour` spelling is deprecated and will be removed in 1.0 across the API, including in array keys. Use `Color`, `convertColorProfile()` and `keepColorProfile()` instead of `Colour`, `convertColourProfile()` and `keepColourProfile()`.
-- Use `symfony/deprecation-contracts` to report deprecated method calls, named arguments and property reads on all supported PHP versions.
-- Deprecate `MetadataPolicy::ColourProfile` in favor of `MetadataPolicy::ColorProfile`. The backing value remains `profile`. PHP 8.4 and later emit native deprecation notices for this alias and `Colour::TRANSPARENT`.
-- Use `colorSpace:` in `Metadata` and `Metadata::with()`, and `color:` in `tint()` and `Tint`. The old named arguments still work and emit deprecation notices. Positional calls are unchanged.
-- Reading `Metadata::$colourSpace` or `Tint::$colour` emits a deprecation notice and returns the value of `$colorSpace` or `$color`. The old names still work with `isset()`. Only the new names appear in JSON and `get_object_vars()`.
-- Each `DominantColors` result includes both `color` and the deprecated `colour` key, including in JSON.
-- Regenerate cached 0.8 objects containing `Metadata`, `Tint` or `MetadataPolicy::ColourProfile` if you use PHP's `serialize()`. It stores property and enum case names.
-- Add `VipsDriver` (`libvips` via `ext-ffi` and `jcupitt/vips`), auto-detected after Imagick and before GD.
-- Reuse transformed rasters, focus scores, and file-path reads across `ImageSet` outputs in the GD and Imagick drivers, and skip redundant frame probing for non-animated formats.
-
 Notable user-visible changes are documented here from the first public release.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.9.0] - 2026-12-29
+
+### Added
+
+- Process images with `VipsDriver` using libvips, `ext-ffi` and `jcupitt/vips`.
+  Automatic driver selection tries Imagick, then Vips, then GD.
+- Get encoded strings in request order with `ImageSet::bytes()`. Use
+  `Image::format()` to read the output format without computing dimensions.
+- Add `Color::BLACK` and `Color::WHITE`.
+
+### Changed
+
+- GD and Imagick reuse transformed pixels, focus scores and file reads across
+  outputs in an `ImageSet`. Each rendered result reports its own approximations.
+- Cache trimmed images and `escape()` outputs with an explicit identity in both
+  stores. Cache hits return paths without reading the derivative.
+- Require `symfony/deprecation-contracts` 3.x to report deprecated calls,
+  named arguments and property reads.
+- `Image::save()` returns `void`, `Image::store()` returns a path and
+  `ImageSet::store()` returns a list of paths. `render()` returns results
+  with diagnostics and dimensions, while `bytes()` returns encoded output.
+- Driver `process()` implementations return a list of encoded strings.
+  `canEncode()` accepts optional source metadata. Store methods `ensureOne()`
+  and `ensureMany()` return a path and a list of paths respectively.
+- PHP serialization uses the new property and enum case names for
+  `Metadata`, `Tint` and `MetadataPolicy::ColorProfile`.
+
+### Removed
+
+- Remove `MetadataPolicy::Copyright` and `Transform::reshape()`.
+- Move the test helpers out of the distributed source tree.
+
+### Deprecated
+
+- British spelling aliases will be removed in 1.0. Use `Color`,
+  `convertColorProfile()`, `keepColorProfile()` and `MetadataPolicy::ColorProfile`.
+  The enum backing value remains `profile`.
+- Use `colorSpace` for `Metadata` and `Metadata::with()`, and `color` for
+  `tint()` and `Tint`. Old named arguments and property reads emit deprecations.
+  JSON and `get_object_vars()` expose the new property names.
+- Read `color` in `DominantColors` results. The deprecated `colour` key is also
+  present until 1.0, including in JSON.
+
+### Fixed
+
+- Apply shaping operations in call order and include the driver in cache
+  signatures. Hold store locks through cache checks and publication.
+- Bound source reads, validate BMP raster sizes and enforce frame, allocation
+  and encoded byte limits during processing.
+- Read TIFF dimensions and orientation when the first directory follows the
+  pixel data. Decode shrunk JPEGs at the projected size on ImageMagick 7.1.2
+  and later.
+- Match ICC preservation to source metadata, reject failed ICC conversions
+  and apply required metadata filtering before passing through source bytes.
+- Preserve overlay transparency in GD and Imagick. Vips uses the top-left
+  pixel, including alpha, as the default background for trimming.
+- Keep color constants and parsed colors as integers on 32-bit PHP.
 
 ## [0.8.0] - 2026-09-24
 
@@ -57,5 +90,6 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Initial release.
 
+[0.9.0]: https://github.com/altophp/image/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/altophp/image/releases/tag/v0.8.0
 [0.7.0]: https://github.com/altophp/image/releases/tag/v0.7.0
