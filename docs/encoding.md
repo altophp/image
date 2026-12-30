@@ -117,8 +117,11 @@ Every argument is optional. `quality` ranges from 1 to 100. `effort` is an
 - `lossless` (`?bool`, `false`): lossless WebP, AVIF, or JPEG XL; excludes
   `quality`.
 
-A `null` argument keeps the value set earlier on the request, so calls
-combine: `->webp(80)->encode(maxBytes: 200_000)` keeps quality 80.
+Options carry over while they apply. `->jpeg(70)->webp()` keeps quality 70,
+while `->jpeg(70)->png()` drops it. The same rule applies to each output of
+`formats()`. Switching away from JPEG drops its progressive setting.
+Choosing lossless mode clears an earlier quality and setting a quality
+turns off lossless mode. Passing both in one call throws.
 
 ## Size ceiling
 

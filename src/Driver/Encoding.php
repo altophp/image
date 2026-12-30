@@ -26,6 +26,8 @@ use Alto\Image\MetadataPolicy;
  */
 final readonly class Encoding implements \Stringable
 {
+    private const array LOSSLESS_FORMATS = [Format::Webp, Format::Avif, Format::Jxl];
+
     /**
      * @param Format|null $format   null keeps the source format
      * @param int|null    $quality  null takes the format's own default
@@ -60,7 +62,7 @@ final readonly class Encoding implements \Stringable
             throw new InvalidArgumentException('A lossless encoding has no quality setting.');
         }
 
-        if ($lossless && null !== $format && !\in_array($format, [Format::Webp, Format::Avif, Format::Jxl], true)) {
+        if ($lossless && null !== $format && !\in_array($format, self::LOSSLESS_FORMATS, true)) {
             throw new InvalidArgumentException(\sprintf('Lossless mode is not configurable for %s.', $format->value));
         }
     }
@@ -74,14 +76,21 @@ final readonly class Encoding implements \Stringable
         ?bool $progressive = null,
         ?bool $lossless = null,
     ): self {
+        $format ??= $this->format;
+
+        // Inherit only compatible settings. Explicit options still go through validation.
+        $lossless ??= $this->lossless && null === $quality && (null === $format || \in_array($format, self::LOSSLESS_FORMATS, true));
+        $quality ??= !$lossless && (null === $format || $format->isLossy()) ? $this->quality : null;
+        $progressive ??= $this->progressive || (null !== $format && Format::Jpeg !== $format);
+
         return new self(
-            $format ?? $this->format,
-            $quality ?? $this->quality,
+            $format,
+            $quality,
             $effort ?? $this->effort,
             $metadata ?? $this->metadata,
             $maxBytes ?? $this->maxBytes,
-            $progressive ?? $this->progressive,
-            $lossless ?? $this->lossless,
+            $progressive,
+            $lossless,
         );
     }
 
