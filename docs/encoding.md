@@ -101,6 +101,10 @@ Every argument is optional. `quality` ranges from 1 to 100. `effort` is an
 - `Effort::Balanced` (default): the encoder's own default.
 - `Effort::Best`: the smallest output, for files rendered once and cached.
 
+For lossless WebP, call `webp(lossless: true)` without a quality. GD, Imagick
+and Vips support this mode when their WebP encoder is available. Lossless AVIF
+and JPEG XL require Vips with the corresponding encoder.
+
 ## All options
 
 `encode()` reaches every option, for any format the driver writes:

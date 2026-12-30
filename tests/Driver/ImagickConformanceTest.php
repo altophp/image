@@ -35,6 +35,21 @@ final class ImagickConformanceTest extends DriverTestCase
         return new ImagickDriver();
     }
 
+    public function testLosslessWebpPreservesEveryPixel(): void
+    {
+        $driver = $this->driver();
+        if (!$driver->capabilities()->canWrite(Format::Webp)) {
+            self::markTestSkipped('This ImageMagick build cannot write WebP.');
+        }
+
+        $source = self::corpus()->path('photo.png');
+        $bytes = Image::open($source)->using($driver)->webp(lossless: true)->bytes();
+        $decoded = new \Imagick();
+        $decoded->readImageBlob($bytes);
+
+        self::assertSame((new \Imagick($source))->getImageSignature(), $decoded->getImageSignature());
+    }
+
     public function testTheDefaultPreservesARealIccProfileAndStripRemovesIt(): void
     {
         $source = self::corpus()->path('display-p3.jpg');

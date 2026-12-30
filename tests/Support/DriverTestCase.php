@@ -209,6 +209,20 @@ abstract class DriverTestCase extends TestCase
         }
     }
 
+    public function testLosslessWebpWritesALosslessBitstream(): void
+    {
+        $driver = $this->driver();
+
+        if (Support::Exact !== $driver->canEncode(new Encoding(Format::Webp, lossless: true))) {
+            self::markTestSkipped('This driver cannot write lossless WebP.');
+        }
+
+        $bytes = Image::open(self::corpus()->path('photo.png'))->using($driver)->fit(64, 64)->webp(lossless: true)->bytes();
+
+        self::assertImageFormat($bytes, Format::Webp);
+        self::assertStringContainsString('VP8L', $bytes);
+    }
+
     public function testRefusesFormatsItCannotWrite(): void
     {
         $driver = $this->driver();
