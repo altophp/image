@@ -266,7 +266,7 @@ final class VipsDriver implements DriverInterface
         $this->applyResourcePolicy($plan->limits);
 
         [$bufferLoader, $fileLoader] = self::loadersFor($plan->input->format);
-        $options = ['access' => 'random'];
+        $options = ['access' => 'random', 'fail_on' => $plan->limits->failOn->value];
 
         if (null === $bufferLoader && null === $fileLoader) {
             throw new DriverException(\sprintf(

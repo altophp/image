@@ -21,7 +21,9 @@ use Alto\Image\Driver\Vips\VipsDriver;
 use Alto\Image\Effort;
 use Alto\Image\Exception\CorruptImageException;
 use Alto\Image\Exception\DriverException;
+use Alto\Image\Exception\ImageExceptionInterface;
 use Alto\Image\Exception\LimitExceededException;
+use Alto\Image\FailOn;
 use Alto\Image\Format;
 use Alto\Image\Image;
 use Alto\Image\Limits;
@@ -31,6 +33,7 @@ use Alto\Image\Source;
 use Alto\Image\Tests\Support\SourceClassTestCase;
 use Jcupitt\Vips\Image as VipsImage;
 use Jcupitt\Vips\VipsOperation;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class VipsDriverTest extends SourceClassTestCase
 {
@@ -70,6 +73,35 @@ final class VipsDriverTest extends SourceClassTestCase
             ->bytes();
 
         self::assertSame('4x3', (string) Source::bytes($bytes)->metadata()->size);
+    }
+
+    #[TestWith([false], 'source')]
+    #[TestWith([true], 'overlay')]
+    public function testDecoderWarningsFollowTheRequestedFailurePolicy(bool $overlay): void
+    {
+        if (!VipsDriver::isAvailable()) {
+            self::markTestSkipped('vips is not available.');
+        }
+
+        $driver = new VipsDriver();
+        if (Support::No === $driver->canDecode(Format::Jpeg) || !$driver->capabilities()->canWrite(Format::Jpeg)) {
+            self::markTestSkipped('This libvips build needs JPEG support.');
+        }
+
+        $png = self::noisyPng(64, 32);
+        $jpeg = $this->load($png)->writeToBuffer('.jpg');
+        // Extra bytes before the start of scan trigger a libjpeg warning with a valid trailer.
+        $path = $this->fixture('warning.jpg', str_replace("\xFF\xDA", "junk\xFF\xDA", $jpeg));
+        $image = $overlay ? Image::open(Source::bytes($png))->overlay($path) : Image::open($path);
+        $image = $image->using($driver)->png();
+
+        foreach ([FailOn::None, FailOn::Truncated, FailOn::Error] as $policy) {
+            self::assertNotEmpty($image->within(new Limits(failOn: $policy))->bytes());
+        }
+
+        // Vips can defer decoding until the output is written.
+        $this->expectException(ImageExceptionInterface::class);
+        $image->within(new Limits(failOn: FailOn::Warning))->bytes();
     }
 
     public function testPostDecodeLimitsCatchSvgRasterThatOutgrowsHeaderGeometry(): void
