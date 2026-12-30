@@ -113,15 +113,30 @@ final class PlanTest extends TestCase
                 Output::new()->with(encoding: new Encoding(Format::Jxl)),
                 'built against libjxl',
             ],
+            'avif' => [
+                new NegotiationDriver(encode: Support::No),
+                Output::new()->with(encoding: new Encoding(Format::Avif)),
+                'AVIF encoder',
+            ],
+            'heic' => [
+                new NegotiationDriver(encode: Support::No),
+                Output::new()->with(encoding: new Encoding(Format::Heic)),
+                'built against libheif',
+            ],
+            'tiff' => [
+                new NegotiationDriver(encode: Support::No),
+                Output::new()->with(encoding: new Encoding(Format::Tiff)),
+                'built against libtiff',
+            ],
             'icc' => [
                 new NegotiationDriver(operation: Support::No),
                 Output::new()->with(transform: Transform::new()->with(new IccConvert())),
-                'GD has no concept of a color profile',
+                'ICC color conversion',
             ],
             'operation' => [
                 new NegotiationDriver(operation: Support::No),
                 Output::new()->with(transform: Transform::new()->with(new Blur())),
-                'no installed driver implements that operation',
+                'remove the unsupported step',
             ],
         ];
 
@@ -135,7 +150,7 @@ final class PlanTest extends TestCase
         }
     }
 
-    public function testVectorRefusalsNameTheRasterisingSidecar(): void
+    public function testVectorRefusalsNameDriversThatCanRasterizeSvg(): void
     {
         $source = Source::bytes('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>', 'icon');
 
@@ -143,8 +158,16 @@ final class PlanTest extends TestCase
             Plan::negotiate($source, [Output::new()], candidates: [new NegotiationDriver(decode: Support::No)]);
             self::fail('A vector was accepted by a raster-only driver.');
         } catch (UnsupportedOperationException $error) {
-            self::assertStringContainsString('nothing in this package rasterises vectors', $error->getMessage());
+            self::assertStringContainsString('Imagick or Vips with SVG support', $error->getMessage());
         }
+    }
+
+    public function testAnEmptyDriverPoolSuggestsInstallingADriver(): void
+    {
+        $this->expectException(UnsupportedOperationException::class);
+        $this->expectExceptionMessage('install ext-gd, ext-imagick or jcupitt/vips');
+
+        Plan::negotiate($this->png(), [Output::new()], candidates: []);
     }
 
     public function testPassThroughRejectsUnknownGeometryReencodingAndRealOperations(): void

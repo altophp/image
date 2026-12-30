@@ -18,9 +18,9 @@ use Alto\Image\Driver\Imagick\ImagickDriver;
 use Alto\Image\Driver\Vips\VipsDriver;
 use Alto\Image\Exception\DriverException;
 use Alto\Image\Exception\UnsupportedOperationException;
-use Alto\Image\Format;
 use Alto\Image\Limits;
 use Alto\Image\Metadata;
+use Alto\Image\Operation\IccConvert;
 use Alto\Image\Operation\OperationInterface;
 use Alto\Image\Operation\Orient;
 use Alto\Image\Operation\Solvable;
@@ -121,7 +121,7 @@ final readonly class Plan
         throw UnsupportedOperationException::noDriverFor(
             self::describe($input, $specs),
             $refusals,
-            self::remedy($input, $specs, $refusals),
+            self::remedy($refusals),
         );
     }
 
@@ -373,48 +373,22 @@ final readonly class Plan
     }
 
     /**
-     * Chooses installation guidance from the driver refusal reasons.
-     *
-     * @param list<Output> $specs
      * @param list<string> $refusals
      */
-    private static function remedy(Metadata $input, array $specs, array $refusals): string
+    private static function remedy(array $refusals): string
     {
         $said = implode(' ', $refusals);
 
-        if ($input->format->isVector()) {
-            return 'nothing in this package rasterises vectors';
-        }
-
-        // Nothing at all is installed, so the answer is the obvious one.
-        if (str_contains($said, 'not installed') && [] === self::installed()) {
-            // @codeCoverageIgnoreStart
-            return 'install ext-gd, ext-imagick or jcupitt/vips';
-            // @codeCoverageIgnoreEnd
-        }
-
-        if (str_contains($said, 'cannot apply')) {
-            return str_contains($said, 'IccConvert')
-                ? 'GD has no concept of a color profile; install ext-imagick built against lcms, or drop the icc step'
-                : 'no installed driver implements that operation; install ext-imagick or remove the unsupported step';
-        }
-
-        $exotic = [Format::Heic, Format::Jxl, Format::Tiff];
-        $formats = [$input->format];
-
-        foreach ($specs as $spec) {
-            $formats[] = $spec->encoding->formatOr($input->format);
-        }
-
-        foreach ($formats as $format) {
-            if (\in_array($format, $exotic, true)) {
-                return \sprintf(
-                    'install ext-imagick built against %s',
-                    Format::Jxl === $format ? 'libjxl' : 'libheif and libtiff',
-                );
-            }
-        }
-
-        return 'install ext-gd, ext-imagick or jcupitt/vips';
+        return match (true) {
+            [] === $refusals, str_contains($said, 'not installed') && [] === self::installed() => 'install ext-gd, ext-imagick or jcupitt/vips',
+            str_contains($said, 'cannot apply ' . IccConvert::class) => 'select a driver with ICC color conversion support or drop the icc step',
+            str_contains($said, 'cannot apply') => 'select a different driver or remove the unsupported step',
+            str_contains($said, 'cannot write avif') => 'use a build with an AVIF encoder, such as libvips with an AV1 encoder in libheif',
+            str_contains($said, 'cannot read svg') => 'use Imagick or Vips with SVG support and choose a raster output format',
+            str_contains($said, 'cannot write jxl'), str_contains($said, 'cannot read jxl') => 'use a driver built against libjxl',
+            str_contains($said, 'cannot write heic'), str_contains($said, 'cannot read heic') => 'use a driver built against libheif',
+            str_contains($said, 'cannot write tiff'), str_contains($said, 'cannot read tiff') => 'use a driver built against libtiff',
+            default => 'check the read and write formats listed by "image doctor" for the selected drivers',
+        };
     }
 }
