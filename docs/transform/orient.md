@@ -5,14 +5,24 @@ step explicitly in the transform.
 
 ## Example
 
-| Stored source: 768 x 432, orientation 6 | Result: 432 x 768, orientation 1 |
+| Stored pixels: 768 x 432 | Upright pixels: 432 x 768 |
 | --- | --- |
-| ![JPEG with EXIF orientation](../assets/examples/source-orientation.jpg) | ![Oriented pixels](../assets/examples/orient.png) |
+| ![White surfboard rotated counterclockwise](../assets/examples/source-orientation.jpg) | ![White surfboard standing upright in the sand](../assets/examples/orient.png) |
+
+The [source JPEG](../assets/examples/source-orientation.jpg) has no metadata.
+Use ExifTool to create a copy with EXIF orientation 6, which tells a viewer
+to rotate the image 90 degrees clockwise.
+
+```bash
+exiftool -Orientation#=6 -o portrait.jpg source-orientation.jpg
+```
+
+ALTO writes the upright pixels to a PNG that needs no orientation tag.
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-orientation.jpg')
+Image::open('portrait.jpg')
     ->orient()
     ->png()
     ->save('orient.png');

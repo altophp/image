@@ -6,14 +6,14 @@
 
 | Source | Sigma 5 |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Blurred image](../assets/examples/blur.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Blurred image](../assets/examples/blur.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->blur(5)
-    ->save('blur.png');
+    ->save('blur.webp');
 ```
 
 ## Options

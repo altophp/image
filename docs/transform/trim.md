@@ -6,14 +6,14 @@
 
 | Source: 864 x 528 | Result: 768 x 432 |
 | --- | --- |
-| ![Image with a border](../assets/examples/source-trim.png) | ![Trimmed image](../assets/examples/trim.png) |
+| ![Image with a border](../assets/examples/source-trim.webp) | ![Trimmed image](../assets/examples/trim.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-trim.png')
+Image::open('source-trim.webp')
     ->trim()
-    ->save('trim.png');
+    ->save('trim.webp');
 ```
 
 ## Options
@@ -24,7 +24,7 @@ Image::open('source-trim.png')
 | `background` | top-left pixel | Color to remove |
 
 The sample has a cream border. To select that color explicitly, use
-`trim(background: '#f7f5f0')`.
+`trim(background: '#f7f6f0')`.
 
 ## Edge cases
 

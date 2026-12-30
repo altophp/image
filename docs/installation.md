@@ -63,16 +63,16 @@ chosen for each request.
 
 When this works, continue with [Getting started](getting-started.md).
 
-## Troubleshooting
+## Check the PHP runtime
 
-### Vips works in the terminal, not on the server
+### Enable Vips on the server
 
 Outside the command line, PHP keeps FFI off by default. Set
 `ffi.enable=true` in `php.ini`, or `ffi.enable=preload` with an
 `opcache.preload` script that loads php-vips. Then run `doctor` with the same
 PHP binary and `php.ini` as the server.
 
-### Every driver says "not installed"
+### Install a backend
 
 The PHP build has no backend loaded. Install one from the
 [requirements](#requirements), then run `doctor` again.

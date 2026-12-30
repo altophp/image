@@ -6,14 +6,14 @@
 
 | Transparent source | Cyan background |
 | --- | --- |
-| ![Source with transparent padding](../assets/examples/source-transparent.png) | ![Flattened image](../assets/examples/flatten.png) |
+| ![Source with transparent padding](../assets/examples/source-transparent.webp) | ![Flattened image](../assets/examples/flatten.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-transparent.png')
+Image::open('source-transparent.webp')
     ->flatten('#00b7ff')
-    ->save('flatten.png');
+    ->save('flatten.webp');
 ```
 
 ## Options

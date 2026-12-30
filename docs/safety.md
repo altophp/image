@@ -135,9 +135,33 @@ byte ceiling. File sources can read a TIFF directory directly at its offset.
 Report a suspected vulnerability through the
 [organization security policy](https://github.com/altophp/.github/blob/main/.github/SECURITY.md).
 
-## Limits and failures
+## Check the source
 
-All classes live in `Alto\Image\Exception`.
+`Image::open()` defers reading the source until `size()`, `signature()`
+or a render needs it. Catch `ImageExceptionInterface` around the whole
+operation. For a missing file, this example prints the class and path.
+
+```php
+use Alto\Image\Exception\ImageExceptionInterface;
+use Alto\Image\Image;
+
+try {
+    Image::open('missing.jpg')->fit(1600, 1600)->webp()->bytes();
+} catch (ImageExceptionInterface $exception) {
+    echo $exception::class."\n";
+    echo $exception->getMessage()."\n";
+}
+```
+
+```text
+Alto\Image\Exception\SourceNotFoundException
+No such file: "missing.jpg".
+```
+
+Use the specific class in `Alto\Image\Exception` to decide what to do next.
+
+- `SourceNotFoundException` means the path is missing or unreadable.
+  Check permissions and confirm the path is inside the allowed directory.
 
 - `LimitExceededException`: the source or a projected size exceeds a limit.
   The message names the value and the limit.
@@ -145,3 +169,8 @@ All classes live in `Alto\Image\Exception`.
   under `FailOn::Truncated`.
 - `UnsupportedOperationException`: no installed driver can honor the request,
   for example a color profile to keep with GD alone.
+
+Reject corrupt uploads. Keep the configured limits for untrusted files.
+For a driver selection problem, run `vendor/bin/image doctor` on the
+target machine and [check driver support](drivers.md#check-driver-support).
+Exceptions from application callbacks pass through unchanged.

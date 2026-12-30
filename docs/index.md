@@ -40,7 +40,7 @@ metadata by default.
 
 - [Transform](transform.md): resize, crop, compose, filter, and recolor the
   pixels.
-- [Encoding](encoding.md): choose the output format, quality, effort, and
+- [Render](encoding.md): choose the output format, quality, effort, and
   size ceiling.
 - [Formats](formats.md): the formats ALTO knows, and the ones a driver reads
   and writes.
@@ -53,8 +53,8 @@ metadata by default.
   names.
 - [Safety](safety.md): limit untrusted sources and control metadata.
 - [Drivers](drivers.md): how GD, Imagick, and Vips are chosen.
+
+## Tools
+
 - [CLI](cli.md): inspect drivers, read headers, and convert files from the
   terminal.
-- [Errors](errors.md): the exceptions and when each one is thrown.
-- [Benchmark harness](benchmark.md): compare ALTO with libvips and
-  ImageMagick on the same workloads.

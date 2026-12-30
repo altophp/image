@@ -112,7 +112,7 @@ echo count($files).' '.count($paths)."\n";
 A set has no `save()`: one path cannot name several files. Save members one
 by one, or use a store.
 
-## Limits and failures
+## Validate the set
 
 - `widths()`, `heights()`, `formats()`, and `select()` without arguments throw
   `Alto\Image\Exception\InvalidArgumentException`.

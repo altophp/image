@@ -106,7 +106,7 @@ Any class that implements `DriverInterface` can render requests through
 `using()`. Selection only considers the three built-in drivers.
 [Writing a driver](drivers/writing-a-driver.md) covers the contract.
 
-## Limits and failures
+## Check driver support
 
 - `Alto\Image\Exception\UnsupportedOperationException`: no installed driver,
   or the pinned one, can read the source, apply an operation, or write the

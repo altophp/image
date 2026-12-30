@@ -6,14 +6,14 @@
 
 | Source | Cyan tint |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Tinted image](../assets/examples/tint.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Tinted image](../assets/examples/tint.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->tint('#00b7ff', strength: 0.7)
-    ->save('tint.png');
+    ->save('tint.webp');
 ```
 
 ## Options

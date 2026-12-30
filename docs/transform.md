@@ -8,7 +8,7 @@ renders.
 ```php
 use Alto\Image\Image;
 
-$photo = Image::open('photo.jpg');
+$photo = Image::open('source-landscape.webp');
 $card = $photo->cover(400, 400)->rotate(90)->grayscale()->sharpen();
 
 echo $card->transform()."\n";
@@ -37,15 +37,15 @@ request: `$photo` keeps no operation.
 | [Stretch](transform/stretch.md) | `stretch()` | Fills the box and distorts the image |
 | [Resize](transform/resize.md) | `resize()` | Takes the fit as an argument |
 
-The five fits differ when the source ratio differs from the box. On a 1600
-by 900 photo and a 320 by 240 box:
+The [sample photo](assets/examples/source-landscape.webp) measures 768 by 432
+pixels. Each fit handles the wider photo differently in a 320 by 240 box.
 
 ```php
 // Continued from the previous snippet.
 use Alto\Image\Fit;
 
 echo 'cover   '.$photo->cover(320, 240)->size()."\n";
-echo 'contain '.$photo->contain(320, 240)->size()."\n";
+echo 'contain '.$photo->contain(320, 240, background: '#00b7ff')->size()."\n";
 echo 'fit     '.$photo->fit(320, 240)->size()."\n";
 echo 'stretch '.$photo->stretch(320, 240)->size()."\n";
 echo 'outside '.$photo->resize(320, 240, Fit::Outside)->size()."\n";
@@ -61,7 +61,7 @@ outside 427x240
 
 | Cover | Contain | Fit |
 | --- | --- | --- |
-| ![Test card cropped to 320 by 240](assets/examples/cover.png) | ![Test card padded to 320 by 240](assets/examples/contain.png) | ![Test card fitted to 320 by 180](assets/examples/fit.png) |
+| ![Surfboards cropped to 320 by 240](assets/examples/cover.webp) | ![Surfboards padded to 320 by 240](assets/examples/contain.webp) | ![Surfboards fitted to 320 by 180](assets/examples/fit.webp) |
 
 `Fit::Outside`, reached through `resize()` only, covers the box and keeps the
 whole image. Every resize shrinks by default and leaves a smaller source at
@@ -195,7 +195,7 @@ Without an `identity` string, `signature()` and stores throw
 `UnmeasurableException`, because a closure has no stable name. Pass one, and
 change it whenever the closure changes.
 
-## Limits and failures
+## Validate operations
 
 - Invalid arguments throw `Alto\Image\Exception\InvalidArgumentException` when
   the request is built.

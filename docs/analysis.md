@@ -3,23 +3,23 @@
 An analyzer answers one question about an image from a small copy of its
 pixels. It can identify dominant colors or compare two images.
 
-Download the [test card](assets/examples/source-landscape.png) as
-`source-landscape.png` to run these examples. The sample values come from
+Download the [surfboard photo](assets/examples/source-landscape.webp) as
+`source-landscape.webp` to run these examples. The sample values come from
 Imagick and can vary with the driver and its version.
 
 ```php
 use Alto\Image\Analyzer\DominantColors;
 use Alto\Image\Image;
 
-foreach (Image::open('source-landscape.png')->analyze(new DominantColors(count: 3)) as $color) {
+foreach (Image::open('source-landscape.webp')->analyze(new DominantColors(count: 3)) as $color) {
     echo $color['color'].' '.$color['share']."\n";
 }
 ```
 
 ```text
-#e9e6e1 0.7122
-#afadab 0.168
-#0f0e10 0.1029
+#5a93ce 0.2083
+#d3cdca 0.2023
+#98a1af 0.1033
 ```
 
 `analyze()` renders the request, operations included, into a raster of at
@@ -41,8 +41,8 @@ For compatibility with 0.8, each item also includes `colour` as an alias of
 `color`. Both keys appear in JSON. The `colour` key is deprecated and will
 be removed in 1.0.
 
-The off-white background and the light gray cells share a bucket.
-The first result, `#e9e6e1`, averages their colors. Increase `levels` to
+The largest bucket groups shades of blue from the sky and sea. Its average
+color is `#5a93ce`. Increase `levels` to
 distinguish more shades. Only pixels with an alpha of 128 or higher count.
 
 - `count` (int, `5`): the number of colors returned, at least 1.
@@ -59,26 +59,26 @@ an image can change some bits even when the images look alike.
 use Alto\Image\Analyzer\PerceptualHash;
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')->fit(300)->jpeg(40)->save('thumbnail.jpg');
+Image::open('source-landscape.webp')->fit(300)->jpeg(40)->save('thumbnail.jpg');
 
 $hash = new PerceptualHash();
-$original = Image::open('source-landscape.png')->analyze($hash);
+$original = Image::open('source-landscape.webp')->analyze($hash);
 $thumbnail = Image::open('thumbnail.jpg')->analyze($hash);
-$mirrored = Image::open('source-landscape.png')->flipHorizontal()->analyze($hash);
+$mirrored = Image::open('source-landscape.webp')->flipHorizontal()->analyze($hash);
 
 echo PerceptualHash::distance($original, $thumbnail)."\n";
 echo PerceptualHash::distance($original, $mirrored)."\n";
 ```
 
 ```text
-10
-30
+0
+32
 ```
 
-The hash is a string of 16 hexadecimal digits. In this example the JPEG
-thumbnail differs from the original by 10 bits and the mirrored image by
-30. Compare known pairs from your collection to choose a distance threshold
-for detecting near duplicates.
+The hash is a string of 16 hexadecimal digits. The JPEG thumbnail and the
+original have the same hash. Mirroring the photo changes 32 bits. Compare
+known pairs from your collection to choose a distance threshold for
+detecting near duplicates.
 
 ## Write an analyzer
 
@@ -108,11 +108,11 @@ final class Brightness implements AnalyzerInterface
     }
 }
 
-echo Image::open('source-landscape.png')->analyze(new Brightness())."\n";
+echo Image::open('source-landscape.webp')->analyze(new Brightness())."\n";
 ```
 
 ```text
-197.2
+143.7
 ```
 
 A raster exposes:
@@ -127,7 +127,7 @@ The raster carries no driver object, so an analyzer runs the same on GD,
 Imagick, and Vips. With GD, every pixel arrives opaque: flatten the image
 onto a known background first when transparency matters.
 
-## Limits and failures
+## Analysis settings
 
 - `analyze()` renders the request: it applies the request's limits and
   throws the same exceptions as `bytes()`, from `Alto\Image\Exception`.

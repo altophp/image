@@ -6,14 +6,14 @@
 
 | Source | Adjusted |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Adjusted image](../assets/examples/adjust.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Adjusted image](../assets/examples/adjust.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->adjust(brightness: -15, contrast: 30, saturation: -40, gamma: 1.1)
-    ->save('adjust.png');
+    ->save('adjust.webp');
 ```
 
 ## Options

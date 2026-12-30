@@ -169,12 +169,10 @@ Selection only tries the three built-in drivers. Pass yours with `using()`, on
 the source request, before deriving outputs from it. To make it the default,
 build every request through one factory in your application.
 
-The tests that check the built-in drivers against each other live in the
-`tests/` directory of the repository, outside the Composer package. Copy the scenarios that matter to your driver: projected sizes, batches in
-order, pass-through, limits, malformed files, and byte ceilings.
+Run the example above with your driver. Check that the three WebP images
+come back in the requested order, at 320 × 180, 640 × 360, and 960 × 540
+pixels. A single call to `process()` should produce all three.
 
----
-
-A driver of your own sees the same plans as the built-in ones. Running the
-cross-driver checks against it is the fastest way to find where its pixels
-diverge.
+For a pass-through request, compare the output bytes with the original
+file. If your application sets a size ceiling, check the encoded file size
+before storing the result.

@@ -6,14 +6,14 @@
 
 | Source: 768 x 432 | Result: 320 x 180 |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Fitted image](../assets/examples/fit.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Fitted image](../assets/examples/fit.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->fit(320, 240)
-    ->save('fit.png');
+    ->save('fit.webp');
 ```
 
 ## Options

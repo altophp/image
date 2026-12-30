@@ -6,15 +6,15 @@
 
 | Source | Overlay | Result |
 | --- | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Overlay mark](../assets/examples/overlay-mark.png) | ![Image with an overlay](../assets/examples/overlay.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Overlay mark](../assets/examples/overlay-mark.png) | ![Image with an overlay](../assets/examples/overlay.webp) |
 
 ```php
 use Alto\Image\Anchor;
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->overlay('overlay-mark.png', Anchor::BottomRight, opacity: 0.75, margin: 24)
-    ->save('overlay.png');
+    ->save('overlay.webp');
 ```
 
 ## Options

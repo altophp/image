@@ -41,7 +41,8 @@ and says so under the GD line.
 
 ## info
 
-`info` reads the header of one or more files, with no decoder:
+`info` reads the header of one or more files without decoding the pixels.
+Try it with the `portrait.jpg` copy from the [orientation example](transform/orient.md).
 
 ```bash
 vendor/bin/image info portrait.jpg
@@ -57,14 +58,16 @@ portrait.jpg
   frames         1
   color space    srgb
   metadata       exif, iptc or xmp present
-  bytes          24,077
-  signature      ac5c4dd85084c3f0233063e492e0e443
+  bytes          110,396
+  signature      6d7d722660fcc7fbbeb0373828879d9b
   read           header only, no decoder involved
 ```
 
 `displayed` appears when the EXIF orientation turns the image a quarter turn.
 Without printing their content, `metadata` tells whether EXIF, IPTC, or XMP
 blocks exist. `signature` is the source identity used in derivative names.
+It depends on the file path and filesystem attributes, so your copy will
+have a different signature.
 
 ## convert
 

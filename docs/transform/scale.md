@@ -6,14 +6,14 @@
 
 | Source: 768 x 432 | Result: 320 x 180 |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Scaled image](../assets/examples/scale.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Scaled image](../assets/examples/scale.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->scale(width: 320)
-    ->save('scale.png');
+    ->save('scale.webp');
 ```
 
 ## Options

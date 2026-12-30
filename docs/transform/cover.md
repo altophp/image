@@ -7,7 +7,7 @@ images, where the frame is fixed and the picture must keep its proportions.
 ```php
 use Alto\Image\Image;
 
-$photo = Image::open('photo.jpg');
+$photo = Image::open('source-landscape.webp');
 $photo->cover(320, 240)->save('thumbnail.jpg');
 
 echo Image::open('thumbnail.jpg')->sourceMetadata()."\n";
@@ -17,13 +17,13 @@ echo Image::open('thumbnail.jpg')->sourceMetadata()."\n";
 jpeg 320x240
 ```
 
-The code examples use a 1600 by 900 photo. The illustrations use a test card
-with the same aspect ratio. Vips scales it to 427 by 240, then keeps the
-centered 320 by 240:
+ALTO scales the [768 by 432 photo](../assets/examples/source-landscape.webp)
+to 427 by 240, then keeps the middle 320 pixels. The crop cuts off part
+of the black surfboard on the left.
 
 | Source | `cover(320, 240)` |
 | --- | --- |
-| ![Test card with a three by three grid of labeled cells](../assets/examples/source-landscape.png) | ![The central part of the test card, 320 by 240](../assets/examples/cover.png) |
+| ![Three surfboards standing in the sand by the sea](../assets/examples/source-landscape.webp) | ![Black surfboard partly cropped on the left](../assets/examples/cover.webp) |
 
 ## Box
 
@@ -43,7 +43,7 @@ echo $photo->cover(ratio: 1.0)->size()."\n";
 320x240
 320x180
 320x320
-900x900
+432x432
 ```
 
 `size()` computes the result from the source header, before any pixel is
@@ -71,20 +71,20 @@ use Alto\Image\Anchor;
 use Alto\Image\FocalPoint;
 use Alto\Image\Focus;
 
-echo $photo->cover(320, 320, gravity: Anchor::Left)->transform()."\n";
-echo $photo->cover(320, 320, gravity: new FocalPoint(0.9, 0.5))->transform()."\n";
-echo $photo->cover(320, 320, gravity: Focus::Attention)->transform()."\n";
+echo $photo->cover(240, 360, gravity: Anchor::Left)->transform()."\n";
+echo $photo->cover(240, 360, gravity: new FocalPoint(0.9, 0.5))->transform()."\n";
+echo $photo->cover(240, 360, gravity: Focus::Attention)->transform()."\n";
 ```
 
 ```text
-cover=320x320,g:left
-cover=320x320,g:0.9x0.5
-cover=320x320,g:attention
+cover=240x360,g:left
+cover=240x360,g:0.9x0.5
+cover=240x360,g:attention
 ```
 
-| Center (default) | `Anchor::Left` | `new FocalPoint(0.9, 0.5)` |
+| `Anchor::Left` | Center (default) | `new FocalPoint(0.9, 0.5)` |
 | --- | --- | --- |
-| ![Center of the test card](../assets/examples/cover-center.png) | ![Left part of the test card](../assets/examples/cover-left.png) | ![Right part of the test card](../assets/examples/cover-focal-point.png) |
+| ![Black surfboard](../assets/examples/cover-left.webp) | ![White surfboard with a blue stripe](../assets/examples/cover-center.webp) | ![Blue surfboard](../assets/examples/cover-focal-point.webp) |
 
 An anchor or a focal point gives the same crop on every driver. A focus is
 resolved by the driver while it renders: the output size stays the one
@@ -106,7 +106,7 @@ echo $photo->cover(2000, 1000, scaling: Scaling::Both)->size()."\n";
 ```
 
 ```text
-1600x800
+768x384
 2000x1000
 ```
 
@@ -170,7 +170,7 @@ driver scores the image its own way: Vips uses the libvips smart crop, GD and
 Imagick score the brightness of a thumbnail. The output size is the same on
 all three.
 
-## Limits and failures
+## Check crop dimensions
 
 Invalid arguments throw `Alto\Image\Exception\InvalidArgumentException` when
 the request is built, before any file is read:
