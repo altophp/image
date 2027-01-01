@@ -54,6 +54,16 @@ final class EncodingTest extends TestCase
         self::assertSame(Format::Jpeg->defaultQuality(), $resolved->quality);
     }
 
+    public function testLosslessEncodingResolvesWithoutADefaultQuality(): void
+    {
+        foreach ([Format::Webp, Format::Avif, Format::Jxl] as $format) {
+            $resolved = (new Encoding($format, lossless: true))->resolve(Format::Png);
+
+            self::assertTrue($resolved->lossless);
+            self::assertNull($resolved->quality);
+        }
+    }
+
     public function testAnImpossibleQualityIsRefused(): void
     {
         $this->expectException(InvalidArgumentException::class);

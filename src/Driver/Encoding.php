@@ -142,7 +142,7 @@ final readonly class Encoding implements \Stringable
 
         return new self(
             $format,
-            $this->quality ?? ($format->isLossy() ? $format->defaultQuality() : null),
+            $this->quality ?? (!$this->lossless && $format->isLossy() ? $format->defaultQuality() : null),
             $this->effort,
             $this->metadata,
             $this->maxBytes,

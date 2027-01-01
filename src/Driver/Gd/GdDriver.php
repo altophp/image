@@ -129,6 +129,10 @@ final class GdDriver implements DriverInterface
     {
         $format = $encoding->format;
 
+        if ($encoding->lossless && null !== $format && Format::Webp !== $format) {
+            return Support::No;
+        }
+
         if (null !== $format && !self::writes($format)) {
             return Support::No;
         }
@@ -143,12 +147,6 @@ final class GdDriver implements DriverInterface
         }
 
         if (\Alto\Image\Effort::Balanced !== $encoding->effort && !\in_array($format, [Format::Png, Format::Avif], true)) {
-            return Support::Approximate;
-        }
-
-        // Lossless is a WebP flag and a PNG default; asking any other format for
-        // it gets the nearest thing rather than a refusal.
-        if ($encoding->lossless && null !== $format && Format::Webp !== $format && Format::Png !== $format) {
             return Support::Approximate;
         }
 
@@ -447,7 +445,7 @@ final class GdDriver implements DriverInterface
                 Format::Jpeg => imagejpeg($image, null, $quality),
                 Format::Png => imagepng($image, null, $encoding->effort->compression()),
                 Format::Webp => imagewebp($image, null, $encoding->lossless ? \IMG_WEBP_LOSSLESS : $quality),
-                Format::Avif => imageavif($image, null, $encoding->lossless ? -1 : $quality, $encoding->effort->speed()),
+                Format::Avif => imageavif($image, null, $quality, $encoding->effort->speed()),
                 Format::Gif => imagegif($image),
                 Format::Bmp => imagebmp($image, null, false),
                 // @codeCoverageIgnoreStart

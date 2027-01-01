@@ -15,29 +15,22 @@ namespace Alto\Image\Tests\Driver;
 
 use Alto\Image\Driver\Encoding;
 use Alto\Image\Driver\Gd\GdDriver;
+use Alto\Image\Driver\Imagick\ImagickDriver;
 use Alto\Image\Driver\Support;
 use Alto\Image\Format;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(GdDriver::class)]
+#[CoversClass(ImagickDriver::class)]
 final class RuntimeCoverageTest extends TestCase
 {
-    public function testGdReportsLosslessAvifAsAnApproximationWhenAvailable(): void
+    public function testGdAndImagickRefuseLosslessModesTheyCannotHonor(): void
     {
-        if (!GdDriver::isAvailable()) {
-            self::markTestSkipped('ext-gd is not installed.');
+        foreach ([new GdDriver(), new ImagickDriver()] as $driver) {
+            foreach ([Format::Avif, Format::Jxl] as $format) {
+                self::assertSame(Support::No, $driver->canEncode(new Encoding($format, lossless: true)));
+            }
         }
-
-        $driver = new GdDriver();
-
-        if (Support::No === $driver->canEncode(new Encoding(Format::Avif))) {
-            self::markTestSkipped('This GD build cannot encode AVIF.');
-        }
-
-        self::assertSame(
-            Support::Approximate,
-            $driver->canEncode(new Encoding(Format::Avif, lossless: true)),
-        );
     }
 }

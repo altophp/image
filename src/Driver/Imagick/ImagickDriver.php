@@ -137,6 +137,10 @@ final class ImagickDriver implements DriverInterface
     {
         $format = $encoding->format;
 
+        if ($encoding->lossless && null !== $format && Format::Webp !== $format) {
+            return Support::No;
+        }
+
         if (null !== $format && ($format->isVector() || !$this->writesFormat($format))) {
             return Support::No;
         }
@@ -577,7 +581,8 @@ final class ImagickDriver implements DriverInterface
         $image->setFirstIterator();
 
         if (null === $encoding->maxBytes || !$format->isLossy() || $encoding->lossless) {
-            $bytes = $this->write($image, $format, $encoding->qualityFor($format), $carriesAlpha);
+            // Lower qualities allow WebP to alter pixels even in lossless mode.
+            $bytes = $this->write($image, $format, $encoding->lossless ? 100 : $encoding->qualityFor($format), $carriesAlpha);
 
             if (null !== $encoding->maxBytes && \strlen($bytes) > $encoding->maxBytes) {
                 throw DriverException::failed('imagick', 'encoding within the byte ceiling', \sprintf(

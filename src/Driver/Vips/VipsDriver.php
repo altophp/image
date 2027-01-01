@@ -492,7 +492,7 @@ final class VipsDriver implements DriverInterface
             },
         ];
 
-        if ($format->isLossy()) {
+        if ($format->isLossy() && !$encoding->lossless) {
             $options['Q'] = $quality;
         }
 
