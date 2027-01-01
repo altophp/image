@@ -360,7 +360,10 @@ final class VipsPipeline
         };
 
         try {
-            $mark = VipsOperation::call($loader, null, [$source->contents()], ['access' => 'random']);
+            $mark = VipsOperation::call($loader, null, [$source->contents()], [
+                'access' => 'random',
+                'fail_on' => $limits->failOn->value,
+            ]);
         } catch (\Throwable $error) {
             throw RuntimeDriverException::failed('vips', 'reading the overlay', \sprintf(
                 '"%s": %s',
