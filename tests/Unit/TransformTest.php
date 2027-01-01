@@ -77,6 +77,8 @@ final class TransformTest extends TestCase
             'cover=1280x720,g:top-right,s:both',
             'cover=400x400,g:0.25x0.75',
             'cover=x,r:1.7777777777777777',
+            'cover=x240,r:1.5',
+            'cover=360x,r:1.5',
             'inside=1200x',
             'inside=x800',
             'outside=800x800,s:up',
@@ -388,6 +390,7 @@ final class TransformTest extends TestCase
     public function testPortableOperationsUseTheirCanonicalFormAsCacheIdentity(): void
     {
         self::assertSame('grayscale', Transform::parse('grayscale')->signature());
+        self::assertNotSame(Transform::parse('cover=x240')->signature(), Transform::parse('cover=x240,r:1.5')->signature());
     }
 
     public function testTheDefaultMapCoversEveryOperationTheImageApiCanBuild(): void

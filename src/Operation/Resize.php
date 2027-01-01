@@ -205,9 +205,8 @@ final readonly class Resize implements PortableOperationInterface, Solvable
             $parts[] = 's:' . $this->scaling->value;
         }
 
-        // Emit the ratio only while both dimensions remain unresolved. Once one
-        // dimension is known, the WxH form carries the ratio.
-        if (null !== $this->ratio && null === $this->width && null === $this->height) {
+        // A missing dimension still depends on the ratio when the box is projected.
+        if (null !== $this->ratio && (null === $this->width || null === $this->height)) {
             $parts[] = 'r:' . json_encode($this->ratio, \JSON_THROW_ON_ERROR);
         }
 
