@@ -113,7 +113,7 @@ final readonly class Crop implements PortableOperationInterface, Solvable
         return new self(
             (int) $width,
             (int) $height,
-            Focus::tryFrom($gravity) ?? Anchor::tryFrom($gravity) ?? FocalPoint::parse($gravity),
+            Arguments::gravity($gravity),
             isset($arguments['x']) ? (int) $arguments['x'] : null,
             isset($arguments['y']) ? (int) $arguments['y'] : null,
         );

@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace Alto\Image\Internal;
 
+use Alto\Image\Anchor;
 use Alto\Image\Exception\InvalidArgumentException;
+use Alto\Image\FocalPoint;
+use Alto\Image\Focus;
 
 /**
  * Resolves named arguments and validates parsed operation arguments.
@@ -73,6 +76,19 @@ final class Arguments
             if (!$valid) {
                 throw new InvalidArgumentException(\sprintf('Invalid %s argument "%s": "%s".', $type, $key, $value));
             }
+        }
+    }
+
+    public static function gravity(string $value): Anchor|Focus|FocalPoint
+    {
+        try {
+            return Focus::tryFrom($value) ?? Anchor::tryFrom($value) ?? FocalPoint::parse($value);
+        } catch (InvalidArgumentException $error) {
+            throw new InvalidArgumentException(\sprintf(
+                'Invalid gravity "%s". Use an anchor (%s), attention, entropy or a focal point "<x>x<y>" with both coordinates between 0 and 1.',
+                $value,
+                implode(', ', array_column(Anchor::cases(), 'value')),
+            ), previous: $error);
         }
     }
 

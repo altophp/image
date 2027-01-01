@@ -53,14 +53,15 @@ final class LimitsTest extends TestCase
         new Limits(maxPixels: 0);
     }
 
-    public function testTheMessageForAPixelCeilingNamesTheOnlyGuardThereIs(): void
+    public function testThePixelCeilingAppliesBeforeDriverSelection(): void
     {
         try {
             (new Limits(maxPixels: 1_000_000))->check(new Metadata(new Size(4000, 3000), Format::Jpeg), 'photo.jpg');
             self::fail('Twelve million pixels passed a one million pixel limit.');
         } catch (LimitExceededException $refusal) {
             self::assertStringContainsString('12,000,000 pixels', $refusal->getMessage());
-            self::assertStringContainsString('libgd allocates outside memory_limit', $refusal->getMessage());
+            self::assertStringContainsString('maxPixels', $refusal->getMessage());
+            self::assertStringNotContainsString('libgd', $refusal->getMessage());
         }
     }
 

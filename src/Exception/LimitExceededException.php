@@ -26,8 +26,7 @@ final class LimitExceededException extends \RuntimeException implements ImageExc
     {
         return new self(\sprintf(
             '%s is %s, which is %s pixels and over the %s pixel limit. '
-            . 'Raise Limits::$maxPixels if this source is trusted; note that libgd allocates outside memory_limit, '
-            . 'so this check is what stands between you and a decompression bomb.',
+            . 'Raise Limits::$maxPixels only if you trust the source and have enough memory to decode it.',
             $origin,
             $size,
             number_format($size->pixels()),

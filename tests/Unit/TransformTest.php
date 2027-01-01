@@ -16,6 +16,7 @@ namespace Alto\Image\Tests\Unit;
 use Alto\Image\Anchor;
 use Alto\Image\Exception\InvalidArgumentException;
 use Alto\Image\Format;
+use Alto\Image\Internal\Arguments;
 use Alto\Image\Metadata;
 use Alto\Image\Operation\Adjust;
 use Alto\Image\Operation\Blur;
@@ -45,6 +46,7 @@ use PHPUnit\Framework\TestCase;
  * A transform is a string in both directions, and there is no serialiser class.
  */
 #[CoversClass(Transform::class)]
+#[CoversClass(Arguments::class)]
 #[CoversClass(Adjust::class)]
 #[CoversClass(Blur::class)]
 #[CoversClass(Crop::class)]
@@ -165,6 +167,20 @@ final class TransformTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         Transform::parse('tint=rgb(230,57,70)');
+    }
+
+    public function testUnknownGravityListsTheAcceptedForms(): void
+    {
+        foreach (['cover', 'crop'] as $name) {
+            try {
+                Transform::parse($name . '=320x240,g:middle');
+                self::fail('An unknown gravity was accepted.');
+            } catch (InvalidArgumentException $error) {
+                foreach (['middle', 'center', 'top-left', 'attention', 'entropy', '<x>x<y>'] as $part) {
+                    self::assertStringContainsString($part, $error->getMessage());
+                }
+            }
+        }
     }
 
     public function testAnUnknownOperationNamesTheOnesItKnows(): void

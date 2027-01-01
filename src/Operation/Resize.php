@@ -229,18 +229,11 @@ final readonly class Resize implements PortableOperationInterface, Solvable
             '' === $width ? null : (int) $width,
             '' === $height ? null : (int) $height,
             Fit::from($arguments['@'] ?? 'inside'),
-            self::gravity($gravity),
+            Arguments::gravity($gravity),
             Scaling::from($arguments['s'] ?? 'down'),
             null === $ratio ? null : (float) $ratio,
             Color::parse($arguments['bg'] ?? 'transparent'),
         );
-    }
-
-    private static function gravity(string $value): Anchor|Focus|FocalPoint
-    {
-        return Focus::tryFrom($value)
-            ?? Anchor::tryFrom($value)
-            ?? FocalPoint::parse($value);
     }
 
     /**
