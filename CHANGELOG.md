@@ -5,6 +5,26 @@ Notable user-visible changes are documented here from the first public release.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2027-01-01
+
+### Fixed
+
+- Keep JPEG quality when switching to WebP. Drop incompatible settings
+  when changing formats, including in `formats()`.
+- Preserve the aspect ratio in resize strings with a missing width or
+  height. `cover=x240,r:1.5` and `cover=x240` now have distinct cache keys.
+- Apply `Limits::$failOn` when Vips reads source images and overlays.
+- Preserve pixels in lossless WebP, AVIF and JPEG XL output. Lossless AVIF
+  and JPEG XL require a Vips installation with the corresponding encoder.
+- List valid gravity values for crops and resizes, and explain why a driver
+  cannot process a request.
+
+### Upgrade
+
+- If you cached resizes with an explicit ratio and only one dimension,
+  clear the affected derivatives once. Requests without a ratio can still
+  reuse an image stored under the old shared key.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added
@@ -90,6 +110,7 @@ and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Initial release.
 
+[0.9.1]: https://github.com/altophp/image/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/altophp/image/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/altophp/image/releases/tag/v0.8.0
 [0.7.0]: https://github.com/altophp/image/releases/tag/v0.7.0
