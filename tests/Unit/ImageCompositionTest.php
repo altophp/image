@@ -53,6 +53,28 @@ final class ImageCompositionTest extends TestCase
         self::assertSame(Format::Webp, $image->metadata()->format);
     }
 
+    public function testChangingFormatKeepsOnlyCompatibleOptions(): void
+    {
+        $image = Image::open($this->source());
+        $jpeg = $image->jpeg(70, progressive: false);
+
+        self::assertSame($image->png()->signature(), $jpeg->png()->signature());
+        self::assertSame($image->webp(70)->signature(), $jpeg->webp()->signature());
+        self::assertSame($image->jpeg()->signature(), $image->webp(lossless: true)->jpeg()->signature());
+        self::assertSame($image->webp(lossless: true)->signature(), $jpeg->webp(lossless: true)->signature());
+        self::assertSame($image->avif(60)->signature(), $image->webp(lossless: true)->avif(60)->signature());
+    }
+
+    public function testQualityAppliesOnlyToLossyOutputsInABatch(): void
+    {
+        $image = Image::open($this->source())->using(new ArrayDriver());
+        $batch = $image->webp(75)->formats(Format::Webp, Format::Png);
+
+        self::assertCount(2, $batch->bytes());
+        self::assertSame($image->webp(75)->signature(), $batch->images()[0]->signature());
+        self::assertSame($image->png()->signature(), $batch->images()[1]->signature());
+    }
+
     public function testOutputFormatDoesNotRequireProjectedDimensions(): void
     {
         $image = Image::open($this->source())->trim();

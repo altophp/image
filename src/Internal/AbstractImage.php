@@ -361,7 +361,7 @@ abstract readonly class AbstractImage
     }
 
     /**
-     * Returns one image per format, preserving every other setting.
+     * Returns one image per format, preserving compatible settings.
      */
     public function formats(Format ...$formats): ImageSet
     {

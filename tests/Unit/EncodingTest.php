@@ -175,6 +175,10 @@ final class EncodingTest extends TestCase
             static fn(): Encoding => new Encoding(Format::Webp, progressive: false),
             static fn(): Encoding => new Encoding(Format::Webp, quality: 80, lossless: true),
             static fn(): Encoding => new Encoding(Format::Png, lossless: true),
+            static fn(): Encoding => (new Encoding(Format::Jpeg))->with(format: Format::Png, quality: 70),
+            static fn(): Encoding => (new Encoding(Format::Jpeg))->with(format: Format::Webp, progressive: false),
+            static fn(): Encoding => (new Encoding())->with(format: Format::Webp, quality: 70, lossless: true),
+            static fn(): Encoding => (new Encoding())->with(format: Format::Jpeg, lossless: true),
         ] as $invalid) {
             try {
                 $invalid();

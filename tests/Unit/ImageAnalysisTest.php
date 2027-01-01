@@ -67,6 +67,15 @@ final class ImageAnalysisTest extends TestCase
         self::assertSame([['color' => '#0000ff', 'packed' => 0xFF0000FF, 'share' => 1.0, 'colour' => '#0000ff']], $colors);
     }
 
+    #[DataProvider('drivers')]
+    public function testAnalysisDoesNotPassJpegSettingsToTheBmpEncoder(string $driver): void
+    {
+        $image = Image::open(Source::bytes($this->stripedBmp()))->using($this->driver($driver));
+        $analyzer = new DominantColors(1);
+
+        self::assertSame($image->analyze($analyzer), $image->jpeg(40, progressive: false)->analyze($analyzer));
+    }
+
     public function testImageSetAnalysisUsesIndividualImages(): void
     {
         $set = Image::open(Source::bytes($this->stripedBmp()))->using($this->driver('gd'))->widths(16, 32);
