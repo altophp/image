@@ -6,14 +6,14 @@
 
 | Source | Grayscale |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Grayscale image](../assets/examples/grayscale.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Grayscale image](../assets/examples/grayscale.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->grayscale()
-    ->save('grayscale.png');
+    ->save('grayscale.webp');
 ```
 
 ## Options

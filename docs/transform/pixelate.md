@@ -6,12 +6,12 @@
 
 | Source | 32-pixel blocks |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Pixelated image](../assets/examples/pixelate.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Pixelated image](../assets/examples/pixelate.png) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->pixelate(32)
     ->save('pixelate.png');
 ```

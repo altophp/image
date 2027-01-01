@@ -6,14 +6,14 @@
 
 | Source: 768 x 432 | Result: 320 x 240 |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Stretched image](../assets/examples/stretch.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Stretched image](../assets/examples/stretch.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->stretch(320, 240)
-    ->save('stretch.png');
+    ->save('stretch.webp');
 ```
 
 ## Options

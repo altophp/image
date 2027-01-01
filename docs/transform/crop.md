@@ -6,19 +6,19 @@
 
 | Source: 768 x 432 | Center: 320 x 320 | Top left: 320 x 320 |
 | --- | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Centered crop](../assets/examples/crop-center.png) | ![Top-left crop](../assets/examples/crop-top-left.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Centered crop](../assets/examples/crop-center.webp) | ![Top-left crop](../assets/examples/crop-top-left.webp) |
 
 ```php
 use Alto\Image\Anchor;
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->crop(320, 320)
-    ->save('crop-center.png');
+    ->save('crop-center.webp');
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->crop(320, 320, gravity: Anchor::TopLeft)
-    ->save('crop-top-left.png');
+    ->save('crop-top-left.webp');
 ```
 
 ## Options
@@ -40,14 +40,14 @@ Image::open('source-landscape.png')
 
 An oversized 1200 x 900 crop returns the complete 768 x 432 source:
 
-![Oversized crop clamped to the source](../assets/examples/crop-oversize.png)
+![Oversized crop clamped to the source](../assets/examples/crop-oversize.webp)
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->crop(1200, 900)
-    ->save('crop-oversize.png');
+    ->save('crop-oversize.webp');
 ```
 
 ## Driver support

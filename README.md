@@ -75,7 +75,7 @@ the color profile and removes EXIF, IPTC, and XMP metadata.
 - [Installation](docs/installation.md)
 - [Getting started](docs/getting-started.md)
 - [Transform images](docs/transform.md)
-- [Encoding](docs/encoding.md)
+- [Render an image](docs/encoding.md)
 - [Image formats](docs/formats.md)
 - [Image sets](docs/image-sets.md)
 - [Image analysis](docs/analysis.md)
@@ -83,8 +83,6 @@ the color profile and removes EXIF, IPTC, and XMP metadata.
 - [Image safety](docs/safety.md)
 - [Drivers](docs/drivers.md)
 - [Command line](docs/cli.md)
-- [Image errors](docs/errors.md)
-- [Benchmark harness](docs/benchmark.md)
 
 ## Contributing
 
@@ -102,6 +100,9 @@ composer qa
 ```
 
 Changes to public behavior should include tests and documentation.
+
+For performance changes, [run the benchmarks](.github/BENCHMARKS.md) before
+and after your change using the same images.
 
 Run `composer coverage` separately to enforce the 100% line-coverage floor.
 Portable operations must remain independent of GD and Imagick: unit tests run

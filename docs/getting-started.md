@@ -25,10 +25,10 @@ echo $photo->sourceSize()."\n";
 ```
 
 ```text
-1200x800
+1200x675
 ```
 
-The sample is 1200 by 800 pixels. If you use your own image, the sizes
+The sample is 1200 by 675 pixels. If you use your own image, the sizes
 below may differ. The default scaling policy prevents enlargement.
 
 `Image::open()` takes a path and reads nothing yet. Without touching the

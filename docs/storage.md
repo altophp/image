@@ -189,7 +189,7 @@ Return the path from `ensureOne()` and a list of paths in request order from
 `ensureMany()`. Call `$set->bytes()` on the missing members to render them
 in one batch. Use `prune()` to remove old entries.
 
-## Limits and failures
+## Write permissions
 
 - A write that fails throws `Alto\Image\Exception\StoreException`, from
   `save()` and from stores: a directory that cannot be created, a temporary

@@ -6,18 +6,18 @@
 
 | Source | Horizontal | Vertical |
 | --- | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Horizontal flip](../assets/examples/flip-horizontal.png) | ![Vertical flip](../assets/examples/flip-vertical.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Horizontal flip](../assets/examples/flip-horizontal.webp) | ![Vertical flip](../assets/examples/flip-vertical.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->flipHorizontal()
-    ->save('flip-horizontal.png');
+    ->save('flip-horizontal.webp');
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->flipVertical()
-    ->save('flip-vertical.png');
+    ->save('flip-vertical.webp');
 ```
 
 ## Options

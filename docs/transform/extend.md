@@ -6,14 +6,14 @@
 
 | Source: 768 x 432 | Result: 912 x 528 |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Extended image](../assets/examples/extend.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Extended image](../assets/examples/extend.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->extend(24, 48, 72, 96, '#00b7ff')
-    ->save('extend.png');
+    ->save('extend.webp');
 ```
 
 ## Options

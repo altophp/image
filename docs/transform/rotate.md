@@ -6,14 +6,14 @@
 
 | Source: 768 x 432 | Result: 882 x 759 |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Image rotated 30 degrees](../assets/examples/rotate.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Image rotated 30 degrees](../assets/examples/rotate.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->rotate(30, background: '#00b7ff')
-    ->save('rotate.png');
+    ->save('rotate.webp');
 ```
 
 ## Options

@@ -6,14 +6,15 @@
 
 | Source | Sharpened |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Sharpened image](../assets/examples/sharpen.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Sharpened image](../assets/examples/sharpen.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->sharpen(sigma: 1.2, amount: 2.5)
-    ->save('sharpen.png');
+    ->webp(90)
+    ->save('sharpen.webp');
 ```
 
 ## Options

@@ -6,12 +6,12 @@
 
 | Source: sRGB | Result: gray |
 | --- | --- |
-| ![sRGB source](../assets/examples/source-landscape.png) | ![Gray profile conversion](../assets/examples/convert-color-profile.png) |
+| ![sRGB source](../assets/examples/source-landscape.webp) | ![Gray profile conversion](../assets/examples/convert-color-profile.png) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->convertColorProfile('gray')
     ->save('convert-color-profile.png');
 ```

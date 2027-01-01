@@ -1,8 +1,8 @@
-# Encoding
+# Render an image
 
-Encoding turns the final pixels into the bytes of one format: JPEG, PNG,
-WebP, AVIF, or any format the driver writes, at a chosen quality and effort,
-optionally under a size ceiling.
+Choose an output format and quality before you render an image. You can
+also control how much time the encoder spends compressing the image and
+set a maximum file size.
 
 ```php
 use Alto\Image\Image;
@@ -144,7 +144,7 @@ try {
 Alto\Image\Exception\DriverException
 ```
 
-## Limits and failures
+## Format compatibility
 
 These combinations throw `Alto\Image\Exception\InvalidArgumentException` when
 the request is built:

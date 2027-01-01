@@ -1,15 +1,14 @@
-# Benchmark harness
+# Benchmarking ALTO Image
 
-`bin/benchmark-image.php` times ALTO Image against raw libvips and
-ImageMagick on the same two workloads, so you can compare them on your own
-hardware and images.
+Compare how long ALTO Image, libvips, and ImageMagick take to resize and
+encode the same JPEGs on your machine. Run the benchmark from a clone of
+the repository after installing dependencies with `composer install`.
 
 ```bash
 php bin/benchmark-image.php --fixtures=/path/to/jpegs --iterations=15 --batches=8
 ```
 
-The harness runs from a clone of the repository. Progress goes to standard
-error, and the report to standard output.
+The script writes progress to standard error and the report to standard output.
 
 ## Workloads
 
@@ -32,7 +31,7 @@ upgrade moves both.
 ## Options
 
 - `--fixtures=DIR` (generated JPEG): a directory holding at least one JPEG.
-  Without it, the harness generates one with GD or Imagick.
+  Without it, the script generates one with GD or Imagick.
 - `--iterations=N` (`7`): sequential samples for the cold and warm profiles.
 - `--batches=N` (`3`): batches for each concurrency level, 1, 4, and 8.
 - `--keep-temp`: keep the output files for inspection.

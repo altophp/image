@@ -6,14 +6,14 @@
 
 | Source | Inverted |
 | --- | --- |
-| ![Landscape source](../assets/examples/source-landscape.png) | ![Inverted image](../assets/examples/invert.png) |
+| ![Landscape source](../assets/examples/source-landscape.webp) | ![Inverted image](../assets/examples/invert.webp) |
 
 ```php
 use Alto\Image\Image;
 
-Image::open('source-landscape.png')
+Image::open('source-landscape.webp')
     ->invert()
-    ->save('invert.png');
+    ->save('invert.webp');
 ```
 
 ## Options
